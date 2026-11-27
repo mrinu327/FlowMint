@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import IntroScreen from './components/IntroScreen';
 import {
   LayoutDashboard, ShoppingCart, FileText, Factory, Layers,
   Package, ShoppingBag, DollarSign, CreditCard, BarChart3,
@@ -23,6 +24,7 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState(getStoredUser());
   const [activeTab, setActiveTab] = useState('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [showIntro, setShowIntro] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
@@ -64,17 +66,28 @@ export default function App() {
 
   return (
     <div className="flex h-screen bg-gray-50 text-gray-900 font-sans">
+      {/* 4-Second Branded Intro Screen */}
+      {showIntro && <IntroScreen onComplete={() => setShowIntro(false)} />}
+
       {/* Sidebar Navigation */}
       <aside className={`fixed inset-y-0 left-0 z-30 w-64 bg-white border-r border-gray-200 transform ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'} md:relative md:translate-x-0 transition-transform duration-200 ease-in-out flex flex-col justify-between`}>
         <div>
           {/* Logo Header */}
           <div className="p-5 border-b border-gray-100 flex items-center justify-between">
-            <div>
-              <h1 className="text-base font-bold text-teal-800 tracking-tight flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-teal-600"></span>
-                Madurai Murukku
-              </h1>
-              <p className="text-xs text-gray-500 font-medium">Order-to-Audit ERP</p>
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-[#0f4c3a] flex items-center justify-center text-white shadow-sm flex-shrink-0">
+                <svg viewBox="0 0 80 80" fill="none" className="w-5 h-5">
+                  <path d="M40 10C56.5 10 70 23.5 70 40C70 56.5 56.5 70 40 70C23.5 70 10 56.5 10 40" stroke="white" strokeWidth="6" strokeLinecap="round" />
+                  <path d="M26 54C26 38 54 42 54 26" stroke="white" strokeWidth="6" strokeLinecap="round" />
+                  <circle cx="40" cy="40" r="4" fill="white" />
+                </svg>
+              </div>
+              <div>
+                <h1 className="text-sm font-bold text-[#0f4c3a] tracking-wider uppercase">
+                  FlowMint
+                </h1>
+                <p className="text-[10px] text-gray-500 font-medium">Order-to-Audit ERP</p>
+              </div>
             </div>
             <button className="md:hidden text-gray-400 hover:text-gray-600" onClick={() => setMobileMenuOpen(false)}>
               <X className="w-5 h-5" />

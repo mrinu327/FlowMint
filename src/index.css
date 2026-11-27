@@ -21,3 +21,151 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
+
+/* =========================================================
+   FlowMint Premium 4-Second Animated Enterprise Intro
+   ========================================================= */
+
+/* 0.0s - 0.7s: Guide line fade-in */
+.flowmint-guide-line {
+  opacity: 0;
+  transform: scaleX(0.4);
+  animation: flowmintLineIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards;
+}
+
+@keyframes flowmintLineIn {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.4);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+/* 0.7s - 1.6s: Brand symbol line-drawing assembly */
+.flowmint-path-outer {
+  stroke-dasharray: 220;
+  stroke-dashoffset: 220;
+  animation: flowmintDrawOuter 0.9s cubic-bezier(0.25, 1, 0.5, 1) 0.7s forwards;
+}
+
+@keyframes flowmintDrawOuter {
+  0% {
+    stroke-dashoffset: 220;
+    opacity: 0.2;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.flowmint-path-inner {
+  stroke-dasharray: 90;
+  stroke-dashoffset: 90;
+  animation: flowmintDrawInner 0.8s cubic-bezier(0.25, 1, 0.5, 1) 0.85s forwards;
+}
+
+@keyframes flowmintDrawInner {
+  0% {
+    stroke-dashoffset: 90;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.flowmint-center-dot {
+  opacity: 0;
+  transform-origin: center;
+  transform: scale(0);
+  animation: flowmintDotReveal 0.4s cubic-bezier(0.16, 1, 0.3, 1) 1.25s forwards;
+}
+
+@keyframes flowmintDotReveal {
+  0% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* 1.6s - 2.6s: FLOWMINT wordmark reveal */
+.flowmint-wordmark {
+  opacity: 0;
+  transform: translateY(7px);
+  animation: flowmintWordmarkReveal 0.9s cubic-bezier(0.16, 1, 0.3, 1) 1.6s forwards;
+}
+
+@keyframes flowmintWordmarkReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 2.6s - 3.5s: Tagline & baseline reveal */
+.flowmint-tagline {
+  opacity: 0;
+  transform: translateY(4px);
+  animation: flowmintTaglineReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) 2.6s forwards;
+}
+
+@keyframes flowmintTaglineReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.flowmint-bottom-line {
+  opacity: 0;
+  animation: flowmintBottomLine 0.6s ease-out 2.8s forwards;
+}
+
+@keyframes flowmintBottomLine {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Accessibility: Reduced-Motion Preferences */
+@media (prefers-reduced-motion: reduce) {
+  .flowmint-guide-line,
+  .flowmint-path-outer,
+  .flowmint-path-inner,
+  .flowmint-center-dot,
+  .flowmint-wordmark,
+  .flowmint-tagline,
+  .flowmint-bottom-line {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+    opacity: 1 !important;
+    transform: none !important;
+    transition: opacity 0.3s ease-in-out !important;
+  }
+}
