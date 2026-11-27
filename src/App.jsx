@@ -399,17 +399,28 @@ function OrdersView({ currentUser }) {
   async function handleCreateOrder(e) {
     e.preventDefault();
     setOrderError('');
+    const custId = Number(selectedCustomerId || (customers[0]?.id || 0));
+    const prodId = Number(selectedProductId || (products[0]?.id || 0));
+
+    if (!custId) {
+      setOrderError('Please select a valid customer');
+      return;
+    }
+    if (!prodId) {
+      setOrderError('Please select a valid finished good product');
+      return;
+    }
     if (!orderQty || Number(orderQty) <= 0) {
       setOrderError('Quantity must be greater than zero');
       return;
     }
 
     try {
-      const prod = products.find(p => Number(p.id) === Number(selectedProductId));
+      const prod = products.find(p => Number(p.id) === prodId);
       await api.createOrder({
-        customerId: Number(selectedCustomerId),
+        customerId: custId,
         items: [
-          { productId: Number(selectedProductId), qtyPackets: Number(orderQty), unitPricePaisa: prod?.selling_price_paisa || 5000 }
+          { productId: prodId, qtyPackets: Number(orderQty), unitPricePaisa: prod?.selling_price_paisa || 5000 }
         ],
         notes: orderNotes
       });
@@ -670,9 +681,15 @@ function InvoicesView({ currentUser }) {
   async function handleCreateInvoice(e) {
     e.preventDefault();
     setErrorMsg('');
+    const ordId = Number(selectedOrderId || (approvedOrders[0]?.id || 0));
+    if (!ordId) {
+      setErrorMsg('Please select an approved order to invoice');
+      return;
+    }
+
     try {
       await api.createInvoiceFromOrder({
-        orderId: Number(selectedOrderId),
+        orderId: ordId,
         invoiceDate
       });
       setShowCreateModal(false);
@@ -920,9 +937,18 @@ function ProductionView({ currentUser }) {
   async function handleCreateRun(e) {
     e.preventDefault();
     setRunError('');
+    const bId = Number(selectedBomId || (boms[0]?.id || 0));
+    if (!bId) {
+      setRunError('Please select a valid Bill of Materials');
+      return;
+    }
+
     try {
-      const currentBom = boms.find(b => Number(b.id) === Number(selectedBomId));
-      if (!currentBom) return;
+      const currentBom = boms.find(b => Number(b.id) === bId);
+      if (!currentBom) {
+        setRunError('Selected BOM not found');
+        return;
+      }
 
       const flourItem = currentBom.items.find(i => i.item_code === 'RM-FLOUR');
       const oilItem = currentBom.items.find(i => i.item_code === 'RM-OIL');
@@ -931,7 +957,7 @@ function ProductionView({ currentUser }) {
       const cartonItem = currentBom.items.find(i => i.item_code === 'PKG-CARTON-20PKT');
 
       await api.createProductionRun({
-        bomId: Number(selectedBomId),
+        bomId: bId,
         runDate,
         batchMultiplier: 1.0,
         actualGoodPackets: Number(actualGoodPackets),
@@ -1427,17 +1453,32 @@ function PurchasesView() {
   async function handleCreatePurchase(e) {
     e.preventDefault();
     setPurchaseError('');
+    const supId = Number(supplierId || (suppliers[0]?.id || 0));
+    const matId = Number(itemId || (rawItems[0]?.id || 0));
+
+    if (!supId) {
+      setPurchaseError('Please select a valid supplier');
+      return;
+    }
+    if (!matId) {
+      setPurchaseError('Please select a valid material item');
+      return;
+    }
     if (!qty || !rateINR || Number(qty) <= 0 || Number(rateINR) <= 0) {
       setPurchaseError('Please enter valid quantity and rate');
       return;
     }
 
     try {
-      const it = rawItems.find(i => Number(i.id) === Number(itemId));
+      const it = rawItems.find(i => Number(i.id) === matId);
+      if (!it) {
+        setPurchaseError('Selected material item not found');
+        return;
+      }
       await api.createPurchase({
-        supplierId: Number(supplierId),
+        supplierId: supId,
         items: [
-          { itemId: Number(itemId), qty: Number(qty), uom: it.uom, unitRatePaisa: Math.round(Number(rateINR) * 100) }
+          { itemId: matId, qty: Number(qty), uom: it.uom, unitRatePaisa: Math.round(Number(rateINR) * 100) }
         ],
         notes: 'Inward material receipt'
       });
@@ -1737,9 +1778,19 @@ function PaymentsView() {
 
   async function handleRecordPayment(e) {
     e.preventDefault();
+    const cId = Number(customerId || (customers[0]?.id || 0));
+    if (!cId) {
+      alert('Please select a valid customer');
+      return;
+    }
+    if (!amountINR || Number(amountINR) <= 0) {
+      alert('Please enter a valid payment amount greater than zero');
+      return;
+    }
+
     try {
       await api.createPayment({
-        customerId: Number(customerId),
+        customerId: cId,
         amountPaisa: Math.round(Number(amountINR) * 100),
         paymentMode,
         referenceNumber: refNo,

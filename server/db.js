@@ -319,3 +319,55 @@ export function initSchema() {
     CREATE INDEX IF NOT EXISTS idx_payments_customer ON payments(customer_id);
   `);
 }
+
+let savepointCounter = 0;
+
+/**
+ * Execute a callback within an isolated, atomic SQLite transaction / savepoint.
+ * Automatically rolls back completely if an error or foreign key violation occurs.
+ */
+export function runInTransaction(fn) {
+  const spName = `tx_sp_${++savepointCounter}`;
+  db.exec(`SAVEPOINT ${spName};`);
+  try {
+    const result = fn();
+    db.exec(`RELEASE SAVEPOINT ${spName};`);
+    return result;
+  } catch (err) {
+    try {
+      db.exec(`ROLLBACK TO SAVEPOINT ${spName};`);
+      db.exec(`RELEASE SAVEPOINT ${spName};`);
+    } catch (rbErr) {
+      // ignore rollback cleanup errors
+    }
+    throw err;
+  }
+}
+
+/**
+ * Safely resolves a valid user ID referencing users(id).
+ * Prevents FOREIGN KEY constraint failed errors when sessions hold stale IDs.
+ */
+export function getValidUserId(userId, fallbackToAdmin = true) {
+  if (userId && Number(userId) > 0) {
+    try {
+      const user = db.prepare('SELECT id FROM users WHERE id = ?').get(Number(userId));
+      if (user) return Number(user.id);
+    } catch (e) {
+      // fallback
+    }
+  }
+
+  if (fallbackToAdmin) {
+    try {
+      const admin = db.prepare("SELECT id FROM users WHERE role = 'admin' OR username = 'admin' ORDER BY id ASC LIMIT 1").get();
+      if (admin) return Number(admin.id);
+      const anyUser = db.prepare('SELECT id FROM users ORDER BY id ASC LIMIT 1').get();
+      if (anyUser) return Number(anyUser.id);
+    } catch (e) {
+      // fallback
+    }
+  }
+
+  return null;
+}

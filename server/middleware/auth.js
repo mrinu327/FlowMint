@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken';
+import { db } from '../db.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'nit-trichy-order-to-audit-secret-key-2026';
 
@@ -24,7 +25,20 @@ export function authMiddleware(req, res, next) {
   const token = authHeader.split(' ')[1];
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
-    req.user = decoded;
+    
+    // Validate that the user actually exists in the database
+    let dbUser = db.prepare('SELECT id, username, full_name, role, phone FROM users WHERE id = ?').get(decoded.id);
+    
+    // If user ID drifted due to reseed, re-align by username if possible
+    if (!dbUser && decoded.username) {
+      dbUser = db.prepare('SELECT id, username, full_name, role, phone FROM users WHERE username = ?').get(decoded.username);
+    }
+
+    if (!dbUser) {
+      return res.status(401).json({ error: 'User session invalid or user not found. Please log in again.' });
+    }
+
+    req.user = dbUser;
     next();
   } catch (err) {
     return res.status(401).json({ error: 'Invalid or expired authentication token' });

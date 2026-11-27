@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import { db } from './db.js';
+import { db, runInTransaction } from './db.js';
 import { signToken, authMiddleware, requireRole } from './middleware/auth.js';
 import { createPurchase, recordStockAdjustment } from './services/purchaseService.js';
 import { createProductionRun } from './services/productionService.js';
@@ -148,17 +148,44 @@ apiRouter.get('/boms', authMiddleware, (req, res) => {
 apiRouter.post('/boms', authMiddleware, requireRole('admin', 'production', 'owner'), (req, res) => {
   const { bom_code, product_id, batch_size_desc, expected_output_packets, notes, items } = req.body;
   try {
-    const resBom = db.prepare(`
-      INSERT INTO boms (bom_code, product_id, batch_size_desc, expected_output_packets, notes)
-      VALUES (?, ?, ?, ?, ?)
-    `).run(bom_code, product_id, batch_size_desc, expected_output_packets, notes);
-    const bomId = Number(resBom.lastInsertRowid);
+    const result = runInTransaction(() => {
+      if (!product_id || Number(product_id) <= 0) {
+        throw new Error('Valid finished good product ID is required');
+      }
+      const prod = db.prepare('SELECT id, name FROM inventory_items WHERE id = ?').get(Number(product_id));
+      if (!prod) {
+        throw new Error(`Product item with ID ${product_id} not found in inventory`);
+      }
 
-    const insertItem = db.prepare('INSERT INTO bom_items (bom_id, item_id, standard_qty, uom) VALUES (?, ?, ?, ?)');
-    for (const it of items) {
-      insertItem.run(bomId, it.item_id, it.standard_qty, it.uom);
-    }
-    res.json({ id: bomId, message: 'BOM created successfully' });
+      if (!items || items.length === 0) {
+        throw new Error('At least one BOM ingredient item is required');
+      }
+
+      for (const it of items) {
+        if (!it.item_id || Number(it.item_id) <= 0) {
+          throw new Error('Valid raw/packaging item ID is required for each BOM ingredient');
+        }
+        const ing = db.prepare('SELECT id, name FROM inventory_items WHERE id = ?').get(Number(it.item_id));
+        if (!ing) {
+          throw new Error(`Ingredient item with ID ${it.item_id} not found in inventory`);
+        }
+      }
+
+      const resBom = db.prepare(`
+        INSERT INTO boms (bom_code, product_id, batch_size_desc, expected_output_packets, notes)
+        VALUES (?, ?, ?, ?, ?)
+      `).run(bom_code, prod.id, batch_size_desc, expected_output_packets, notes);
+      const bomId = Number(resBom.lastInsertRowid);
+
+      const insertItem = db.prepare('INSERT INTO bom_items (bom_id, item_id, standard_qty, uom) VALUES (?, ?, ?, ?)');
+      for (const it of items) {
+        insertItem.run(bomId, it.item_id, it.standard_qty, it.uom);
+      }
+
+      return { id: bomId, message: 'BOM created successfully' };
+    });
+
+    res.json(result);
   } catch (err) {
     res.status(400).json({ error: err.message });
   }

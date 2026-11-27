@@ -26,6 +26,7 @@ export function seedDatabase() {
     DELETE FROM suppliers;
     DELETE FROM inventory_items;
     DELETE FROM users;
+    DELETE FROM sqlite_sequence;
   `);
 
   console.log('[SEED] Seeding users with roles...');

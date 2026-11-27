@@ -1,4 +1,4 @@
-import { db } from '../db.js';
+import { db, runInTransaction, getValidUserId } from '../db.js';
 
 export function recordPayment({
   customerId,
@@ -10,102 +10,117 @@ export function recordPayment({
   notes = '',
   userId = null
 }) {
-  const customer = db.prepare('SELECT * FROM customers WHERE id = ?').get(customerId);
-  if (!customer) throw new Error('Customer not found');
-
-  const amt = Number(amountPaisa);
-  if (amt <= 0) throw new Error('Payment amount must be greater than zero');
-
-  // Generate Payment Number
-  const countRow = db.prepare('SELECT COUNT(*) as count FROM payments').get();
-  const paymentNumber = `PAY-${new Date().getFullYear()}-${String(Number(countRow.count) + 1).padStart(4, '0')}`;
-
-  // 1. Insert Payment
-  const insertStmt = db.prepare(`
-    INSERT INTO payments (
-      payment_number, customer_id, invoice_id, payment_date,
-      amount_paisa, payment_mode, reference_number, notes, created_by
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-
-  const payRes = insertStmt.run(
-    paymentNumber,
-    customerId,
-    invoiceId || null,
-    paymentDate || new Date().toISOString().split('T')[0],
-    amt,
-    paymentMode,
-    referenceNumber,
-    notes,
-    userId
-  );
-  const paymentId = Number(payRes.lastInsertRowid);
-
-  // 2. Allocate payment to invoice if specified, or auto-allocate to oldest unpaid invoices
-  if (invoiceId) {
-    const inv = db.prepare('SELECT * FROM invoices WHERE id = ?').get(invoiceId);
-    if (inv) {
-      const newPaid = Number(inv.paid_amount_paisa) + amt;
-      const newOutstanding = Math.max(0, Number(inv.total_amount_paisa) - newPaid);
-      db.prepare(`
-        UPDATE invoices
-        SET paid_amount_paisa = ?, outstanding_amount_paisa = ?
-        WHERE id = ?
-      `).run(newPaid, newOutstanding, invoiceId);
+  return runInTransaction(() => {
+    if (!customerId || Number(customerId) <= 0) {
+      throw new Error('Valid customer ID is required');
     }
-  } else {
-    // Auto-allocate across unpaid invoices (FIFO)
-    let remainingPayment = amt;
-    const unpaidInvoices = db.prepare(`
-      SELECT id, total_amount_paisa, paid_amount_paisa, outstanding_amount_paisa
-      FROM invoices
-      WHERE customer_id = ? AND status != 'CANCELLED' AND outstanding_amount_paisa > 0
-      ORDER BY invoice_date ASC, id ASC
-    `).all(customerId);
 
-    for (const inv of unpaidInvoices) {
-      if (remainingPayment <= 0) break;
-      const outstanding = Number(inv.outstanding_amount_paisa);
-      const alloc = Math.min(remainingPayment, outstanding);
+    const customer = db.prepare('SELECT * FROM customers WHERE id = ?').get(Number(customerId));
+    if (!customer) throw new Error(`Customer with ID ${customerId} not found`);
 
-      const updatedPaid = Number(inv.paid_amount_paisa) + alloc;
-      const updatedOutstanding = outstanding - alloc;
+    const amt = Number(amountPaisa);
+    if (amt <= 0) throw new Error('Payment amount must be greater than zero');
 
-      db.prepare(`
-        UPDATE invoices
-        SET paid_amount_paisa = ?, outstanding_amount_paisa = ?
-        WHERE id = ?
-      `).run(updatedPaid, updatedOutstanding, inv.id);
-
-      remainingPayment -= alloc;
+    let validInvoiceId = null;
+    if (invoiceId && Number(invoiceId) > 0) {
+      const inv = db.prepare('SELECT * FROM invoices WHERE id = ?').get(Number(invoiceId));
+      if (!inv) throw new Error(`Invoice with ID ${invoiceId} not found`);
+      validInvoiceId = inv.id;
     }
-  }
 
-  // 3. Update customer's current balance
-  db.prepare(`
-    UPDATE customers
-    SET current_balance_paisa = MAX(0, current_balance_paisa - ?)
-    WHERE id = ?
-  `).run(amt, customerId);
+    const validUserId = getValidUserId(userId, true);
 
-  // Audit log
-  db.prepare(`
-    INSERT INTO audit_logs (user_id, action, entity_type, entity_id, details_json)
-    VALUES (?, 'RECORD_PAYMENT', 'PAYMENT', ?, ?)
-  `).run(
-    userId,
-    String(paymentId),
-    JSON.stringify({ paymentNumber, customerId, amountPaisa: amt, invoiceId })
-  );
+    // Generate Payment Number
+    const countRow = db.prepare('SELECT COUNT(*) as count FROM payments').get();
+    const paymentNumber = `PAY-${new Date().getFullYear()}-${String(Number(countRow.count) + 1).padStart(4, '0')}`;
 
-  const updatedCustomer = db.prepare('SELECT current_balance_paisa FROM customers WHERE id = ?').get(customerId);
+    // 1. Insert Payment
+    const insertStmt = db.prepare(`
+      INSERT INTO payments (
+        payment_number, customer_id, invoice_id, payment_date,
+        amount_paisa, payment_mode, reference_number, notes, created_by
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
 
-  return {
-    paymentId,
-    paymentNumber,
-    allocatedAmountPaisa: amt,
-    customerOutstandingPaisa: updatedCustomer.current_balance_paisa
-  };
+    const payRes = insertStmt.run(
+      paymentNumber,
+      customer.id,
+      validInvoiceId,
+      paymentDate || new Date().toISOString().split('T')[0],
+      amt,
+      paymentMode,
+      referenceNumber,
+      notes,
+      validUserId
+    );
+    const paymentId = Number(payRes.lastInsertRowid);
+
+    // 2. Allocate payment to invoice if specified, or auto-allocate to oldest unpaid invoices
+    if (validInvoiceId) {
+      const inv = db.prepare('SELECT * FROM invoices WHERE id = ?').get(validInvoiceId);
+      if (inv) {
+        const newPaid = Number(inv.paid_amount_paisa) + amt;
+        const newOutstanding = Math.max(0, Number(inv.total_amount_paisa) - newPaid);
+        db.prepare(`
+          UPDATE invoices
+          SET paid_amount_paisa = ?, outstanding_amount_paisa = ?
+          WHERE id = ?
+        `).run(newPaid, newOutstanding, validInvoiceId);
+      }
+    } else {
+      // Auto-allocate across unpaid invoices (FIFO)
+      let remainingPayment = amt;
+      const unpaidInvoices = db.prepare(`
+        SELECT id, total_amount_paisa, paid_amount_paisa, outstanding_amount_paisa
+        FROM invoices
+        WHERE customer_id = ? AND status != 'CANCELLED' AND outstanding_amount_paisa > 0
+        ORDER BY invoice_date ASC, id ASC
+      `).all(customer.id);
+
+      for (const inv of unpaidInvoices) {
+        if (remainingPayment <= 0) break;
+        const outstanding = Number(inv.outstanding_amount_paisa);
+        const alloc = Math.min(remainingPayment, outstanding);
+
+        const updatedPaid = Number(inv.paid_amount_paisa) + alloc;
+        const updatedOutstanding = outstanding - alloc;
+
+        db.prepare(`
+          UPDATE invoices
+          SET paid_amount_paisa = ?, outstanding_amount_paisa = ?
+          WHERE id = ?
+        `).run(updatedPaid, updatedOutstanding, inv.id);
+
+        remainingPayment -= alloc;
+      }
+    }
+
+    // 3. Update customer's current balance
+    db.prepare(`
+      UPDATE customers
+      SET current_balance_paisa = MAX(0, current_balance_paisa - ?)
+      WHERE id = ?
+    `).run(amt, customer.id);
+
+    // Audit log
+    db.prepare(`
+      INSERT INTO audit_logs (user_id, action, entity_type, entity_id, details_json)
+      VALUES (?, 'RECORD_PAYMENT', 'PAYMENT', ?, ?)
+    `).run(
+      validUserId,
+      String(paymentId),
+      JSON.stringify({ paymentNumber, customerId: customer.id, amountPaisa: amt, invoiceId: validInvoiceId })
+    );
+
+    const updatedCustomer = db.prepare('SELECT current_balance_paisa FROM customers WHERE id = ?').get(customer.id);
+
+    return {
+      paymentId,
+      paymentNumber,
+      allocatedAmountPaisa: amt,
+      customerOutstandingPaisa: updatedCustomer.current_balance_paisa
+    };
+  });
 }
 
 export function getReceivablesAgeing() {

@@ -1,4 +1,4 @@
-import { db, initSchema } from '../db.js';
+import { db, getValidUserId } from '../db.js';
 
 export const StockMovementType = {
   OPENING_STOCK: 'OPENING_STOCK',
@@ -36,6 +36,8 @@ export function recordStockMovement({
   const costPaisa = unitCostPaisa || item.unit_cost_paisa || 0;
   const totalCostPaisa = Math.round(Math.abs(Number(qtyChange)) * costPaisa);
 
+  const validUserId = getValidUserId(userId, false);
+
   // 1. Insert into stock ledger
   const stmt = db.prepare(`
     INSERT INTO stock_ledger (
@@ -53,7 +55,7 @@ export function recordStockMovement({
     sourceDocType,
     sourceDocId,
     notes,
-    userId
+    validUserId
   );
 
   // 2. Update current_stock in inventory_items
