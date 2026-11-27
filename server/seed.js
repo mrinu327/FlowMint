@@ -31,7 +31,11 @@ export function seedDatabase() {
 
   console.log('[SEED] Seeding users with roles...');
   const salt = bcrypt.genSaltSync(10);
-  const defaultPasswordHash = bcrypt.hashSync('password123', salt);
+  const initialPassword = process.env.ADMIN_PASSWORD || 'password123';
+  if (process.env.NODE_ENV === 'production' && !process.env.ADMIN_PASSWORD) {
+    console.warn('[SECURITY WARNING] Seeding database in production with default credentials. Set ADMIN_PASSWORD environment variable for a custom administrator password.');
+  }
+  const defaultPasswordHash = bcrypt.hashSync(initialPassword, salt);
 
   const users = [
     { username: 'admin', full_name: 'Factory Admin', role: 'admin', phone: '+91 98400 11001' },

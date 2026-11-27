@@ -11,6 +11,9 @@
     "benchmark": "node server/benchmark.js",
     "test": "node server/test.js"
   },
+  "engines": {
+    "node": ">=22.5.0"
+  },
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",

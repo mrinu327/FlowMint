@@ -24,6 +24,27 @@ import { seedDatabase } from './seed.js';
 export const apiRouter = Router();
 
 // ==========================================
+// SYSTEM HEALTH CHECK
+// ==========================================
+apiRouter.get('/health', (req, res) => {
+  try {
+    const row = db.prepare('SELECT 1 as healthy').get();
+    res.json({
+      status: 'ok',
+      uptime: Math.floor(process.uptime()),
+      database: row && row.healthy === 1 ? 'connected' : 'degraded',
+      timestamp: new Date().toISOString()
+    });
+  } catch (err) {
+    res.status(503).json({
+      status: 'error',
+      database: 'disconnected',
+      error: err.message
+    });
+  }
+});
+
+// ==========================================
 // AUTHENTICATION
 // ==========================================
 apiRouter.post('/auth/login', (req, res) => {
@@ -448,7 +469,7 @@ apiRouter.post('/invoices/:id/cancel', authMiddleware, requireRole('admin', 'own
   }
 });
 
-apiRouter.get('/invoices/:id/pdf', (req, res) => {
+apiRouter.get('/invoices/:id/pdf', authMiddleware, (req, res) => {
   try {
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="invoice_${req.params.id}.pdf"`);
@@ -791,7 +812,10 @@ apiRouter.get('/audit-logs', authMiddleware, requireRole('admin', 'accountant', 
 // ==========================================
 // BENCHMARK RESET & RUN ENDPOINTS
 // ==========================================
-apiRouter.post('/benchmark/reset', (req, res) => {
+apiRouter.post('/benchmark/reset', authMiddleware, requireRole('admin', 'owner'), (req, res) => {
+  if (process.env.NODE_ENV === 'production') {
+    return res.status(403).json({ error: 'Benchmark reset is disabled in production environments' });
+  }
   try {
     seedDatabase();
     res.json({ message: 'Database reset to initial Section 5 master data benchmark baseline' });

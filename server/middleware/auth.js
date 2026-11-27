@@ -1,7 +1,20 @@
 import jwt from 'jsonwebtoken';
 import { db } from '../db.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'nit-trichy-order-to-audit-secret-key-2026';
+const isProduction = process.env.NODE_ENV === 'production';
+
+let jwtSecret = process.env.JWT_SECRET;
+if (!jwtSecret) {
+  if (isProduction) {
+    console.error('[SECURITY ERROR] JWT_SECRET environment variable is missing in production mode. Process cannot start.');
+    process.exit(1);
+  } else {
+    // Safe fallback strictly for local development and non-production testing
+    jwtSecret = 'flowmint-development-local-only-jwt-secret-do-not-use-in-production';
+  }
+}
+
+const JWT_SECRET = jwtSecret;
 
 export function signToken(user) {
   return jwt.sign(
@@ -18,11 +31,19 @@ export function signToken(user) {
 
 export function authMiddleware(req, res, next) {
   const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+  let token = null;
+
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    token = authHeader.split(' ')[1];
+  } else if (req.query && req.query.token) {
+    // Allow token query parameter for secure browser downloads (e.g. PDF generation)
+    token = req.query.token;
+  }
+
+  if (!token) {
     return res.status(401).json({ error: 'Authentication token required' });
   }
 
-  const token = authHeader.split(' ')[1];
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
     

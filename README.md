@@ -1,144 +1,168 @@
-# Order-to-Audit Management System
-**Packaged South Indian Snacks Manufacturing ERP**  
-*Evaluation Submission for Centre for Digital Infrastructure, NIT Tiruchirappalli*
+# FlowMint | Order-to-Audit Management System
+**Enterprise ERP for Packaged South Indian Snacks Manufacturing**
+
+FlowMint is an integrated, ledger-backed Order-to-Audit ERP engineered for small and medium-scale packaged food manufacturers (e.g., Murukku, Mixture, Chips, and Sweets). It replaces paper records, disconnected spreadsheets, and manual reconciliations with a real-time, audit-compliant system connecting production, sales, inventory, and GST compliance.
 
 ---
 
-## 1. Overview & Business Context
+## 1. Core Manufacturing Loops
 
-A complete, full-stack Order-to-Audit ERP engineered for a small-scale packaged South Indian snacks manufacturer (e.g. Murukku, Mixture, Chips, Sweets). It replaces disconnected phone calls, WhatsApp notes, paper records, and manual month-end reconciliations with a unified, ledger-backed system.
+FlowMint synchronizes the two essential loops of manufacturing:
 
-The system connects the two foundational loops of manufacturing:
-1. **Sales Loop:** Salesman takes orders on mobile &rarr; Admin verifies price and finished-goods stock &rarr; GST Tax Invoice raised &rarr; Stock dispatched & deducted &rarr; Payments allocated and customer receivables tracked with ageing.
-2. **Production Loop:** Inward purchase of raw materials &rarr; Issue to floor per Bill of Materials (BOM) &rarr; Production run execution &rarr; Automated planned vs. actual consumption & yield variance calculation &rarr; Finished goods incremented &rarr; Production costing per good packet computed.
+1. **The Sales Loop:** Field order booking (mobile) &rarr; Admin stock verification & credit check &rarr; GST Tax Invoicing (Intra/Inter-State) &rarr; Finished Goods stock deduction & Dispatch &rarr; FIFO Payment reconciliation & Receivables ageing.
+2. **The Production Loop:** Raw material inward purchase &rarr; Weighted-average valuation &rarr; Recipe-guided Bill of Materials (BOM) issue &rarr; Production run execution &rarr; Automated consumption & yield variance detection (>3% alert) &rarr; Direct overhead allocation & packet costing.
 
----
-
-## 2. Technology Stack & Architecture Justification
-
-- **Backend:** Node.js (v24), Express.js REST API with zero-config native `node:sqlite`.
-  - *Why:* Pure synchronous relational ACID operations via SQLite WAL mode, eliminating native compilation issues (node-gyp) or external database servers. Fast, zero-daemon, and completely reproducible.
-- **Frontend:** React 19, Vite, Tailwind CSS v4, Lucide Icons.
-  - *Why:* Ultra-responsive, clean enterprise UI modeled on Zoho Books and Linear. Fast order taking on mobile screens for field salesmen, and dense tabular workflows for admin/auditor desktop screens.
-- **Precision Arithmetic:** 100% Integer-Paisa arithmetic for monetary amounts. No floating point rounding drift on tax, total, or unit rate calculations.
-- **Document Generation:** PDFKit server-side generator for GST Tax Invoices.
+Both loops intersect at **Finished Goods Inventory** and feed **Executive & Auditor Reports** (GSTR-1 summary, sales registers, stock ledger, production costing).
 
 ---
 
-## 3. Quick Start & Local Run
+## 2. Technology Stack
+
+- **Runtime & Backend:** Node.js (v24 LTS), Express.js REST API using native `node:sqlite` (`DatabaseSync`).
+- **Database Engine:** SQLite in **WAL (Write-Ahead Logging)** mode with strict foreign key constraints (`PRAGMA foreign_keys = ON;`).
+- **Frontend Architecture:** React 19, Vite 6, Tailwind CSS v4, Lucide Icons.
+- **Precision Financial Arithmetic:** 100% Integer-Paisa arithmetic for all monetary amounts ($1\text{ INR} = 100\text{ paisa}$) to prevent floating-point rounding errors.
+- **Document Generation:** PDFKit server-side generator for formatted GST Tax Invoices.
+- **Branding & UX:** Custom warm ivory and charcoal design system with a 4-second animated brand intro screen.
+
+---
+
+## 3. Project Structure
+
+```
+flowmint/
+├── data/                    # SQLite database files (erp.db, erp.db-wal, erp.db-shm) [Excluded from Git]
+├── dist/                    # Compiled React frontend output [Excluded from Git]
+├── server/                  # Backend Application
+│   ├── index.js             # Express entrypoint, static SPA serving, graceful shutdown
+│   ├── db.js                # DatabaseSync connection, schema DDL, atomic savepoint transactions
+│   ├── api.js               # REST API routes, auth guards, role-based access, healthcheck
+│   ├── seed.js              # Initial benchmark master data & user seed script
+│   ├── benchmark.js         # Automated Section 5 benchmark verification runner
+│   ├── test_fk_integrity.js # 24-test foreign-key integrity test suite
+│   ├── middleware/auth.js   # JWT signing & verification, role enforcement
+│   └── services/            # Domain business logic (inventory, purchases, production, orders, invoices)
+├── src/                     # Frontend Application
+│   ├── main.jsx             # React DOM root entrypoint
+│   ├── App.jsx              # Responsive enterprise dashboard and all functional views
+│   ├── api.js               # Centralized API client with relative /api endpoints
+│   ├── index.css            # Custom design tokens and tactile workspace background
+│   └── components/          # Reusable components including IntroScreen.jsx
+├── nixpacks.toml            # Railway Nixpacks configuration (pins Node.js 24)
+├── package.json             # Scripts, dependencies, and Node engine specifications
+└── .env.example             # Environment variables template
+```
+
+---
+
+## 4. Quick Start & Local Development
 
 ### Prerequisites
-- Node.js (v20+ or v24+)
-- npm (v10+ or v11+)
+- **Node.js**: v22.5.0 or later (Node.js 24 recommended)
+- **npm**: v10 or later
 
 ### Installation & Run
 ```bash
-# 1. Install dependencies
+# 1. Clone repository
+git clone https://github.com/your-username/FlowMint.git
+cd FlowMint
+
+# 2. Install dependencies
 npm install
 
-# 2. Build the frontend
+# 3. Configure environment variables (optional for local dev)
+cp .env.example .env
+
+# 4. Build the frontend
 npm run build
 
-# 3. Seed Section 5 master data & run automated benchmark verification
+# 5. Initialize seed data & verify benchmark test suite
 npm run benchmark
 
-# 4. Start the server (serves API & React UI at http://localhost:5000)
+# 6. Start the application
 npm start
 ```
-Open **[http://localhost:5000](http://localhost:5000)** in any browser.
+
+Open **[http://localhost:5000](http://localhost:5000)** in your browser.
 
 ---
 
-## 4. Test Logins & Role Credentials
+## 5. Automated Test Suites
 
-All accounts are pre-seeded with password: `password123`.
+FlowMint includes extensive automated test suites:
 
-| Role | Username | Password | Device / Key Tasks |
-| :--- | :--- | :--- | :--- |
-| **Factory Admin** | `admin` | `password123` | Desktop: Verify orders, approve/reject, generate GST invoices, dispatch, record payments |
-| **Salesman A (TN)** | `salesman_a` | `password123` | Mobile: Select customer, product, quick order entry, check own orders & status |
-| **Salesman B (KA)** | `salesman_b` | `password123` | Mobile: Inter-state customer booking, stock shortage warnings |
-| **Floor Supervisor** | `supervisor` | `password123` | Desktop/Tablet: Record raw receipts, log daily production runs, enter wastage & scrap |
-| **Auditor / Accountant**| `auditor` | `password123` | Desktop (Read-Only): Pull GSTR-1 outward summaries, sales register, stock ledgers, export CSV |
-| **Owner / Director** | `owner` | `password123` | Any device: Executive summary, pending approvals, variance alerts, cost per packet, receivables |
-
-*(Tip: In the web UI, a "Quick Role Switch" selector is available on the bottom-left sidebar for 1-click evaluation between roles.)*
-
----
-
-## 5. Mandatory Section 5 Benchmark Verification
-
-Run the automated test suite to verify every calculation in Section 5:
 ```bash
+# Run benchmark verification (verifies Section 5 calculations with 100% precision)
 npm run benchmark
-```
-or
-```bash
+
+# Run foreign key integrity verification (24/24 constraint assertions)
+node server/test_fk_integrity.js
+
+# Run core integration test
 npm test
 ```
 
-### Exact Benchmark Results Verification Matrix
+---
 
-| Check Metric | Expected Result (Spec) | System Actual Result | Status |
+## 6. Demo Accounts & Role Matrix
+
+All accounts are pre-seeded with password `password123` for local evaluation.
+
+| Role | Username | Default Password | Scope / Primary Tasks |
 | :--- | :--- | :--- | :--- |
-| **Flour Closing Balance** | 120 kg (100 + 60 − 40) | **120 kg** | ✅ PASS |
-| **Cooking Oil Closing Balance** | 19.5 L (30 − 10.5) | **19.5 L** | ✅ PASS |
-| **Pouches Closing Balance** | 306 pieces (500 − 188 − 6) | **306 pieces** | ✅ PASS |
-| **Cartons Closing Balance** | 21 pieces (30 − 9) | **21 pieces** | ✅ PASS |
-| **Finished Goods (Post-Production)** | 238 packets (50 + 188) | **238 packets** | ✅ PASS |
-| **Finished Goods (Post-Dispatch)** | 88 packets (238 − 150) | **88 packets** | ✅ PASS |
-| **Yield Variance** | 188 vs 200 expected (-6%, flagged) | **-6.0% (Flagged = True)** | ✅ PASS |
-| **Oil Consumption Variance** | +5% (10.5 vs 10 L, flagged) | **+5.0% (Flagged = True)** | ✅ PASS |
-| **Retailer A Taxable Value** | ₹7,500.00 | **₹7,500.00** | ✅ PASS |
-| **Retailer A CGST (2.5%)** | ₹187.50 | **₹187.50** | ✅ PASS |
-| **Retailer A SGST (2.5%)** | ₹187.50 | **₹187.50** | ✅ PASS |
-| **Retailer A Invoice Total** | ₹7,875.00 | **₹7,875.00** | ✅ PASS |
-| **Retailer A Outstanding Dues** | ₹3,875.00 (7,875 − 4,000) | **₹3,875.00** | ✅ PASS |
-| **Distributor B Order Shortage** | Shortage of 32 packets flagged | **32 packets flagged (Stock check failed)** | ✅ PASS |
-| **Cost per Packet** | With valuation method & overhead rule | **₹31.14 / packet** | ✅ PASS |
+| **Factory Admin** | `admin` | `password123` | Desktop: Order approvals, GST invoice generation, dispatches, payment entries |
+| **Salesman A (TN)** | `salesman_a` | `password123` | Mobile: Intra-state customer ordering, stock check |
+| **Salesman B (KA)** | `salesman_b` | `password123` | Mobile: Inter-state customer ordering, shortage detection |
+| **Floor Supervisor** | `supervisor` | `password123` | Desktop/Tablet: Material inward receipts, production run logging, scrap recording |
+| **Auditor / Accountant** | `auditor` | `password123` | Desktop: Read-only GSTR-1 outward summaries, sales register, CSV exports |
+| **Owner / Director** | `owner` | `password123` | Any device: KPI summary, cost per packet, pending approvals, variance alerts |
 
-### Cost per Packet & Valuation Explanation
-- **Valuation Method:** Weighted-Average Raw Material Valuation.
-  - Flour initial: 100 kg @ ₹42 = ₹4,200. Purchase: 60 kg @ ₹45 = ₹2,700. Weighted average = ₹6,900 / 160 = **₹43.125 / kg**.
-  - Raw Materials Consumed: $40\text{ kg flour} \times 43.125 + 10.5\text{ L oil} \times 140 + 1.2\text{ kg spices} \times 200 = \text{₹}3,435.00$.
-  - Packaging Consumed: $(188 + 6\text{ damaged})\text{ pouches} \times 2.50 + 9\text{ cartons} \times 15.00 = \text{₹}620.00$.
-  - Traceable Overheads: Labour ₹1,200.00 + Gas/Power ₹600.00 = **₹1,800.00**.
-  - Total Run Cost: ₹3,435 + ₹620 + ₹1,800 = **₹5,855.00**.
-  - Actual Cost per Good Packet: $\frac{\text{₹}5,855.00}{188\text{ packets}} = \mathbf{\text{₹}31.14}$.
-  - Gross Profit Margin per packet: ₹50.00 − ₹31.14 = **₹18.86 (37.7% margin)**.
+> [!IMPORTANT]
+> **Production Note**: For production deployments, change initial administrator passwords and set the `ADMIN_PASSWORD` environment variable before running initial seeds.
 
 ---
 
-## 6. Features Built Against Scope Tiers
+## 7. Railway Production Deployment
 
-### Must Have (All Implemented)
-- [x] Login with all roles (admin, salesman_a, salesman_b, supervisor, auditor, owner)
-- [x] Product, customer, raw-material, packaging and BOM masters
-- [x] Mobile-friendly order taking interface and desktop admin verification
-- [x] GST tax invoice generation with PDF download
-- [x] Production run updating raw material issues and finished goods automatically
-- [x] Planned vs. actual consumption and yield calculation with variance alerts (>3%)
-- [x] Stock summary and immutable stock ledger with running balance
-- [x] Sales register and stock report exportable to CSV/Excel
+FlowMint is architected for deployment as a **single unified service** on Railway.
 
-### Should Have (All Implemented)
-- [x] Purchases and supplier records with auto-updating weighted average unit costs
-- [x] Payments received with FIFO invoice allocation, outstanding balances, and ageing schedule
-- [x] Actual cost per good packet with direct overhead allocation
-- [x] GST outward supplies summary (GSTR-1 mapping: intra-state 2.5%+2.5%, inter-state 5%)
-- [x] Variance alerts highlighted on executive dashboard
-- [x] Owner dashboard displaying real-time operational metrics
+### Architecture Overview
+- Express serves both the REST API (`/api/*`) and the built React frontend (`dist/`).
+- SQLite runs in WAL mode on a **Railway Persistent Volume** mounted at `/app/data`.
+- Single container instance (`replicas = 1`) guarantees zero SQLite concurrency conflicts.
 
-### Stretch Goals
-- [x] Batch & damaged scrap tracking for packaging (pouches, cartons)
-- [x] Credit Note / Invoice cancellation preserving stock traceability
-- [x] Interactive Benchmark Runner right in the web UI for one-click re-testing
+### Railway Step-by-Step Setup
+
+1. **Create New Project**:
+   - Go to [Railway Dashboard](https://railway.com) &rarr; **New Project** &rarr; **Deploy from GitHub repo** &rarr; Select `FlowMint`.
+
+2. **Add a Persistent Volume**:
+   - In your Railway service settings, navigate to **Volumes** &rarr; **Add Volume**.
+   - **Mount Path**: `/app/data`
+
+3. **Configure Environment Variables**:
+   In the service **Variables** tab, set:
+   ```ini
+   NODE_ENV=production
+   PORT=5000
+   JWT_SECRET=<generate-a-random-64-character-hex-secret>
+   DATA_DIR=/app/data
+   DB_PATH=/app/data/erp.db
+   ADMIN_PASSWORD=<your-secure-admin-password>
+   ```
+
+4. **Service Build & Start Settings**:
+   - **Build Command**: `npm run build`
+   - **Start Command**: `npm start`
+   - **Healthcheck Path**: `/api/health`
+
+5. **Deploy**:
+   - Railway will provision Node.js 24 via `nixpacks.toml`, run `npm run build`, and launch `npm start`.
+   - Your FlowMint ERP will be live on your Railway `.up.railway.app` domain.
 
 ---
 
-## 7. Assumptions & Known Gaps
+## 8. License & Attribution
 
-1. **Intra-State vs Inter-State GST:** Factory is situated in Tamil Nadu (State Code: 33). Supplies to Tamil Nadu customers attract 2.5% CGST + 2.5% SGST. Supplies to customers outside Tamil Nadu (such as Karnataka, State Code: 29) attract 5.0% IGST.
-2. **Shortage Policy:** Orders exceeding available finished goods stock cannot be approved or dispatched until an additional production run is logged. Shortages are explicitly computed and flagged.
-3. **Credit Notes:** Invoices cannot be silently deleted; cancellation issues a formal Credit Note and returns any dispatched stock back to inventory.
-4. **Offline Sync:** The salesman interface is mobile-optimized; offline caching can be extended using browser Service Workers / IndexedDB in production deployments.
+Evaluation Project for the Centre for Digital Infrastructure, NIT Tiruchirappalli.  
+Released under the MIT License.

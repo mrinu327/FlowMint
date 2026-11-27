@@ -9,7 +9,7 @@ import {
   ArrowUpRight, ShieldAlert, Sparkles, AlertCircle, Building2,
   DollarSign, Receipt, Boxes, Eye
 } from 'lucide-react';
-import { api, getStoredUser, setStoredUser, setStoredToken } from './api';
+import { api, getStoredUser, setStoredUser, setStoredToken, getStoredToken } from './api';
 
 // Format currency in INR with paisa precision
 function formatINR(paisa) {
@@ -1997,7 +1997,7 @@ function InvoicesView({ currentUser }) {
                     <td className="px-5 py-3.5 text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         <a
-                          href={`/api/invoices/${inv.id}/pdf`}
+                          href={`/api/invoices/${inv.id}/pdf?token=${getStoredToken() || ''}`}
                           target="_blank"
                           rel="noreferrer"
                           className="px-2.5 py-1 text-[11px] font-medium rounded-lg border border-[#E9E8E1] text-[#252824] hover:bg-[#F4F2EC] flex items-center gap-1 shadow-xs"

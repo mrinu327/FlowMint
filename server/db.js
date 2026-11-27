@@ -6,12 +6,12 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const dataDir = path.join(__dirname, '..', 'data');
+const dataDir = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 if (!fs.existsSync(dataDir)) {
   fs.mkdirSync(dataDir, { recursive: true });
 }
 
-const dbPath = path.join(dataDir, 'erp.db');
+const dbPath = process.env.DB_PATH || path.join(dataDir, 'erp.db');
 export const db = new DatabaseSync(dbPath);
 
 // Enable foreign keys and WAL mode for reliability and concurrency
@@ -370,4 +370,16 @@ export function getValidUserId(userId, fallbackToAdmin = true) {
   }
 
   return null;
+}
+
+/**
+ * Cleanly closes the SQLite database connection, ensuring all WAL pages are flushed.
+ */
+export function closeDb() {
+  try {
+    db.close();
+    console.log('[DATABASE] SQLite database connection closed cleanly.');
+  } catch (err) {
+    console.error('[DATABASE] Error closing SQLite database:', err.message);
+  }
 }
