@@ -1,5 +1,10 @@
 # FlowMint | Order-to-Audit Management System
+
 **Enterprise ERP for Packaged South Indian Snacks Manufacturing**
+
+🌐 **Live Application:** [flowmint-production.up.railway.app](https://flowmint-production.up.railway.app)
+
+---
 
 FlowMint is an integrated, ledger-backed Order-to-Audit ERP engineered for small and medium-scale packaged food manufacturers (e.g., Murukku, Mixture, Chips, and Sweets). It replaces paper records, disconnected spreadsheets, and manual reconciliations with a real-time, audit-compliant system connecting production, sales, inventory, and GST compliance.
 
