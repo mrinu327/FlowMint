@@ -620,6 +620,34 @@ apiRouter.get('/dashboard', authMiddleware, (req, res) => {
       WHERE order_date = ?
     `).get(today);
 
+    // Total Lifetime Purchases
+    const purchaseStats = db.prepare(`
+      SELECT COUNT(*) as count, COALESCE(SUM(total_amount_paisa), 0) as total_paisa
+      FROM purchases
+      WHERE status != 'CANCELLED'
+    `).get();
+
+    // Total Lifetime Sales Invoices
+    const salesStats = db.prepare(`
+      SELECT COUNT(*) as count, COALESCE(SUM(total_amount_paisa), 0) as total_paisa, COALESCE(SUM(taxable_amount_paisa), 0) as taxable_paisa
+      FROM invoices
+      WHERE status != 'CANCELLED'
+    `).get();
+
+    // Total Inventory Value (Weighted Average Valuation)
+    const inventoryValueRow = db.prepare(`
+      SELECT COALESCE(SUM(ROUND(current_stock * unit_cost_paisa)), 0) as total_value_paisa,
+             COUNT(*) as total_items
+      FROM inventory_items
+    `).get();
+
+    // Low Stock Alert Count
+    const lowStockRow = db.prepare(`
+      SELECT COUNT(*) as count
+      FROM inventory_items
+      WHERE current_stock <= reorder_level OR current_stock <= 25
+    `).get();
+
     // Pending Approvals
     const pendingOrders = db.prepare(`
       SELECT COUNT(*) as count
@@ -655,7 +683,7 @@ apiRouter.get('/dashboard', authMiddleware, (req, res) => {
 
     // Key Inventory Levels
     const inventory = db.prepare(`
-      SELECT id, code, name, category, current_stock, uom
+      SELECT id, code, name, category, current_stock, uom, reorder_level, unit_cost_paisa
       FROM inventory_items
       ORDER BY category, name
     `).all();
@@ -669,11 +697,59 @@ apiRouter.get('/dashboard', authMiddleware, (req, res) => {
       LIMIT 5
     `).all();
 
+    // Recent 5 Purchases
+    const recentPurchases = db.prepare(`
+      SELECT p.id, p.purchase_number, p.purchase_date, p.total_amount_paisa, p.status, s.name as supplier_name
+      FROM purchases p
+      JOIN suppliers s ON p.supplier_id = s.id
+      ORDER BY p.id DESC
+      LIMIT 5
+    `).all();
+
+    // Recent 5 Production Runs
+    const recentProductionRuns = db.prepare(`
+      SELECT pr.id, pr.run_number, pr.run_date, pr.expected_output_packets, pr.actual_good_packets, pr.yield_variance_pct, pr.status, ii.name as product_name
+      FROM production_runs pr
+      JOIN inventory_items ii ON pr.product_id = ii.id
+      ORDER BY pr.id DESC
+      LIMIT 5
+    `).all();
+
+    // Recent 5 Orders
+    const recentOrders = db.prepare(`
+      SELECT o.id, o.order_number, o.order_date, o.total_packets, o.subtotal_paisa, o.status, c.name as customer_name
+      FROM orders o
+      JOIN customers c ON o.customer_id = c.id
+      ORDER BY o.id DESC
+      LIMIT 5
+    `).all();
+
+    // Recent 5 Payments
+    const recentPayments = db.prepare(`
+      SELECT p.id, p.payment_number, p.payment_date, p.amount_paisa, p.payment_mode, c.name as customer_name
+      FROM payments p
+      JOIN customers c ON p.customer_id = c.id
+      ORDER BY p.id DESC
+      LIMIT 5
+    `).all();
+
     res.json({
       todayOrders: {
         count: Number(todayOrders.count),
         totalPackets: Number(todayOrders.total_packets),
         totalPaisa: Number(todayOrders.total_paisa)
+      },
+      kpis: {
+        totalPurchasesPaisa: Number(purchaseStats.total_paisa),
+        totalPurchasesCount: Number(purchaseStats.count),
+        totalSalesPaisa: Number(salesStats.total_paisa),
+        totalSalesCount: Number(salesStats.count),
+        inventoryValuePaisa: Number(inventoryValueRow.total_value_paisa),
+        lowStockCount: Number(lowStockRow.count),
+        productionPackets: Number(prodStats.total_packets_produced),
+        productionRunsCount: Number(prodStats.total_runs),
+        outstandingReceivablesPaisa: Number(receivables.total_outstanding_paisa),
+        overdueCustomersCount: Number(receivables.overdue_customers)
       },
       pendingApprovalsCount: Number(pendingOrders.count),
       production: {
@@ -687,7 +763,11 @@ apiRouter.get('/dashboard', authMiddleware, (req, res) => {
         overdueCustomers: Number(receivables.overdue_customers)
       },
       inventory,
-      recentInvoices
+      recentInvoices,
+      recentPurchases,
+      recentProductionRuns,
+      recentOrders,
+      recentPayments
     });
   } catch (err) {
     res.status(500).json({ error: err.message });

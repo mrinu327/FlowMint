@@ -2,14 +2,16 @@ import React, { useState, useEffect } from 'react';
 import IntroScreen from './components/IntroScreen';
 import {
   LayoutDashboard, ShoppingCart, FileText, Factory, Layers,
-  Package, ShoppingBag, DollarSign, CreditCard, BarChart3,
-  Users, ShieldAlert, PlayCircle, RotateCcw, Download, Plus,
+  Package, ShoppingBag, TrendingUp, CreditCard, BarChart3,
+  Sliders, ShieldCheck, PlayCircle, RotateCcw, Download, Plus,
   CheckCircle, AlertTriangle, ArrowRight, UserCheck, LogOut,
-  ChevronRight, Calendar, Filter, Search, Menu, X
+  ChevronRight, Calendar, Filter, Search, Menu, X, Clock,
+  ArrowUpRight, ShieldAlert, Sparkles, AlertCircle, Building2,
+  DollarSign, Receipt, Boxes, Eye
 } from 'lucide-react';
 import { api, getStoredUser, setStoredUser, setStoredToken } from './api';
 
-// Format currency in INR
+// Format currency in INR with paisa precision
 function formatINR(paisa) {
   if (paisa === null || paisa === undefined) return '₹ 0.00';
   const val = Number(paisa) / 100;
@@ -47,55 +49,60 @@ export default function App() {
     }
   }
 
+  function handleLogout() {
+    setStoredToken('');
+    setStoredUser(null);
+    handleRoleSwitch('admin');
+  }
+
   const navItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'owner', 'production', 'accountant', 'salesman'] },
-    { id: 'orders', label: 'Sales & Orders', icon: ShoppingCart, roles: ['admin', 'salesman', 'owner', 'accountant'] },
-    { id: 'invoices', label: 'GST Invoices', icon: FileText, roles: ['admin', 'owner', 'accountant'] },
-    { id: 'production', label: 'Production Runs', icon: Factory, roles: ['admin', 'production', 'owner'] },
-    { id: 'boms', label: 'Bill of Materials', icon: Layers, roles: ['admin', 'production', 'owner'] },
-    { id: 'inventory', label: 'Inventory & Ledger', icon: Package, roles: ['admin', 'production', 'owner', 'accountant'] },
-    { id: 'purchases', label: 'Purchases', icon: ShoppingBag, roles: ['admin', 'production', 'owner', 'accountant'] },
-    { id: 'costing', label: 'Costing & Margins', icon: DollarSign, roles: ['admin', 'owner', 'accountant'] },
-    { id: 'payments', label: 'Payments & Ageing', icon: CreditCard, roles: ['admin', 'accountant', 'owner'] },
-    { id: 'reports', label: 'Reports & Audit', icon: BarChart3, roles: ['admin', 'accountant', 'owner'] },
-    { id: 'masters', label: 'Customers & Suppliers', icon: Users, roles: ['admin', 'owner', 'salesman'] },
-    { id: 'benchmark', label: 'Benchmark Test', icon: PlayCircle, roles: ['admin', 'owner', 'accountant', 'production', 'salesman'] }
+    { id: 'dashboard', label: 'Dashboard', short: 'Overview', icon: LayoutDashboard, roles: ['admin', 'owner', 'production', 'accountant', 'salesman'], desc: 'Consolidated manufacturing & sales operations' },
+    { id: 'purchases', label: 'Purchases', short: 'Procure', icon: ShoppingBag, roles: ['admin', 'production', 'owner', 'accountant'], desc: 'Inward raw materials, packaging & vendor receipts' },
+    { id: 'inventory', label: 'Inventory', short: 'Stock', icon: Package, roles: ['admin', 'production', 'owner', 'accountant'], desc: 'Perpetual stock ledger & item valuation' },
+    { id: 'production', label: 'Production', short: 'Runs', icon: Factory, roles: ['admin', 'production', 'owner'], desc: 'Batch execution, yield tracking & variance alerts' },
+    { id: 'boms', label: 'Bill of Materials', short: 'BOM', icon: Layers, roles: ['admin', 'production', 'owner'], desc: 'Standard batch recipe specs & ratios' },
+    { id: 'orders', label: 'Sales Orders', short: 'Orders', icon: ShoppingCart, roles: ['admin', 'salesman', 'owner', 'accountant'], desc: 'Field order booking & stock availability checks' },
+    { id: 'invoices', label: 'GST Invoices', short: 'Invoices', icon: Receipt, roles: ['admin', 'owner', 'accountant'], desc: 'Statutory GST tax invoices & finished goods dispatch' },
+    { id: 'costing', label: 'Costing & Margins', short: 'Costing', icon: TrendingUp, roles: ['admin', 'owner', 'accountant'], desc: 'Weighted-average batch costing & gross margins' },
+    { id: 'payments', label: 'Payments', short: 'Receivables', icon: CreditCard, roles: ['admin', 'accountant', 'owner'], desc: 'Customer receipts & receivables ageing ledger' },
+    { id: 'reports', label: 'Reports', short: 'Analytics', icon: BarChart3, roles: ['admin', 'accountant', 'owner'], desc: 'GSTR-1, sales registers & variance audit' },
+    { id: 'masters', label: 'Master Directory', short: 'Masters', icon: Sliders, roles: ['admin', 'owner', 'salesman'], desc: 'Customer accounts, suppliers & registration' },
+    { id: 'benchmark', label: 'Section 5 Benchmark', short: 'Benchmark', icon: PlayCircle, roles: ['admin', 'owner', 'accountant', 'production', 'salesman'], desc: 'Mandatory end-to-end evaluation scenario test' }
   ];
 
   const allowedNav = navItems.filter(item => !currentUser || item.roles.includes(currentUser.role));
+  const activeNav = navItems.find(n => n.id === activeTab) || navItems[0];
 
   return (
-    <div className="flex h-screen bg-gray-50 text-gray-900 font-sans">
+    <div className="flex h-screen bg-[#F4F2EC] text-[#252824] font-sans overflow-hidden antialiased">
       {/* 4-Second Branded Intro Screen */}
       {showIntro && <IntroScreen onComplete={() => setShowIntro(false)} />}
 
-      {/* Sidebar Navigation */}
-      <aside className={`fixed inset-y-0 left-0 z-30 w-64 bg-white border-r border-gray-200 transform ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'} md:relative md:translate-x-0 transition-transform duration-200 ease-in-out flex flex-col justify-between`}>
-        <div>
-          {/* Logo Header */}
-          <div className="p-5 border-b border-gray-100 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[#0f4c3a] flex items-center justify-center text-white shadow-sm flex-shrink-0">
-                <svg viewBox="0 0 80 80" fill="none" className="w-5 h-5">
-                  <path d="M40 10C56.5 10 70 23.5 70 40C70 56.5 56.5 70 40 70C23.5 70 10 56.5 10 40" stroke="white" strokeWidth="6" strokeLinecap="round" />
-                  <path d="M26 54C26 38 54 42 54 26" stroke="white" strokeWidth="6" strokeLinecap="round" />
-                  <circle cx="40" cy="40" r="4" fill="white" />
-                </svg>
-              </div>
-              <div>
-                <h1 className="text-sm font-bold text-[#0f4c3a] tracking-wider uppercase">
-                  FlowMint
-                </h1>
-                <p className="text-[10px] text-gray-500 font-medium">Order-to-Audit ERP</p>
-              </div>
-            </div>
-            <button className="md:hidden text-gray-400 hover:text-gray-600" onClick={() => setMobileMenuOpen(false)}>
-              <X className="w-5 h-5" />
-            </button>
-          </div>
+      {/* Slim Vertical Sidebar (Fixed 70px) */}
+      <aside className={`fixed inset-y-0 left-0 z-40 w-[72px] bg-white border-r border-[#E9E8E1] flex flex-col justify-between items-center py-4 transition-transform duration-200 md:static md:translate-x-0 ${
+        mobileMenuOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
+      }`}>
+        {/* Top: Brand Symbol */}
+        <div className="flex flex-col items-center gap-4 w-full">
+          <button
+            onClick={() => setActiveTab('dashboard')}
+            className="w-11 h-11 rounded-xl bg-[#252824] text-white flex items-center justify-center shadow-xs hover:bg-[#383C36] transition-all group relative"
+            title="FlowMint Manufacturing ERP"
+          >
+            {/* Minimal FlowMint Geometric Brand Icon */}
+            <svg viewBox="0 0 40 40" fill="none" className="w-6 h-6">
+              <rect width="40" height="40" rx="10" fill="#252824" />
+              <path d="M20 7C27.1797 7 33 12.8203 33 20C33 27.1797 27.1797 33 20 33C12.8203 33 7 27.1797 7 20" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" />
+              <path d="M14 26C14 18.5 26 21.5 26 14" stroke="#A5AE83" strokeWidth="2.5" strokeLinecap="round" />
+              <circle cx="20" cy="20" r="2.5" fill="#73856C" />
+            </svg>
+            <span className="absolute left-[78px] z-50 px-2.5 py-1 bg-[#252824] text-white text-[11px] font-semibold rounded-lg whitespace-nowrap shadow-lg opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity">
+              FlowMint ERP
+            </span>
+          </button>
 
-          {/* Navigation Links */}
-          <nav className="p-3 space-y-1">
+          {/* Slim Nav Icons Column */}
+          <nav className="flex flex-col items-center gap-1.5 w-full px-2 overflow-y-auto no-scrollbar">
             {allowedNav.map(item => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
@@ -106,124 +113,169 @@ export default function App() {
                     setActiveTab(item.id);
                     setMobileMenuOpen(false);
                   }}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all relative group ${
                     isActive
-                      ? 'bg-teal-50 text-teal-800 font-semibold'
-                      : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                      ? 'bg-[#252824] text-white shadow-xs font-semibold'
+                      : 'text-[#85877F] hover:bg-[#F4F2EC] hover:text-[#252824]'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-teal-700' : 'text-gray-400'}`} />
-                  {item.label}
+                  <Icon className={`w-5 h-5 ${isActive ? 'text-white' : 'text-[#85877F] group-hover:text-[#252824]'}`} />
+                  {/* Floating tooltip */}
+                  <span className="absolute left-[78px] z-50 px-3 py-1.5 bg-[#252824] text-white text-xs font-medium rounded-lg whitespace-nowrap shadow-xl opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity flex items-center gap-2">
+                    <span>{item.label}</span>
+                    <span className="text-[10px] text-[#A5AE83] font-mono">[{item.short}]</span>
+                  </span>
                 </button>
               );
             })}
           </nav>
         </div>
 
-        {/* User Card & Role Switcher */}
-        <div className="p-4 border-t border-gray-200 bg-gray-50/70">
-          <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Active Role</div>
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <p className="text-xs font-bold text-gray-900">{currentUser?.fullName || 'User'}</p>
-              <span className="inline-block mt-0.5 px-2 py-0.5 rounded text-[10px] font-semibold tracking-wide uppercase bg-teal-100 text-teal-800">
-                {currentUser?.role || 'Guest'}
-              </span>
+        {/* Bottom Profile & Role Action */}
+        <div className="flex flex-col items-center gap-3 w-full pt-3 border-t border-[#E9E8E1]">
+          <div className="relative group cursor-pointer">
+            <div className="w-10 h-10 rounded-full bg-[#EBF1E8] border border-[#D5E1D1] text-[#3D5338] flex items-center justify-center text-xs font-bold uppercase shadow-xs">
+              {currentUser?.fullName ? currentUser.fullName.split(' ').map(n=>n[0]).join('').slice(0, 2) : 'FM'}
             </div>
-          </div>
+            <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#73856C] ring-2 ring-white"></span>
 
-          <div className="text-[11px] text-gray-500 mb-1.5 font-medium">Quick Role Switch (Demo):</div>
-          <div className="grid grid-cols-2 gap-1.5">
-            {[
-              { id: 'admin', label: 'Admin' },
-              { id: 'salesman_a', label: 'Salesman A' },
-              { id: 'salesman_b', label: 'Salesman B' },
-              { id: 'supervisor', label: 'Supervisor' },
-              { id: 'auditor', label: 'Auditor' },
-              { id: 'owner', label: 'Owner' }
-            ].map(r => (
-              <button
-                key={r.id}
-                onClick={() => handleRoleSwitch(r.id)}
-                className={`px-2 py-1 text-[11px] rounded font-medium border text-left transition-colors ${
-                  currentUser?.username === r.id
-                    ? 'bg-teal-700 text-white border-teal-700'
-                    : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-100'
-                }`}
-              >
-                {r.label}
-              </button>
-            ))}
+            {/* Hover User Card */}
+            <div className="absolute left-[78px] bottom-0 z-50 w-56 p-3.5 bg-white border border-[#E9E8E1] rounded-2xl shadow-xl opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity">
+              <p className="text-xs font-bold text-[#252824]">{currentUser?.fullName}</p>
+              <p className="text-[11px] text-[#85877F]">{currentUser?.phone || '+91 98400 11001'}</p>
+              <div className="mt-2 pt-2 border-t border-[#E9E8E1] flex items-center justify-between">
+                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#EBF1E8] text-[#3D5338] uppercase">
+                  {currentUser?.role}
+                </span>
+                <button
+                  onClick={handleLogout}
+                  className="text-[11px] text-[#85877F] hover:text-[#252824] font-medium flex items-center gap-1"
+                >
+                  <LogOut className="w-3 h-3" /> Logout
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </aside>
 
-      {/* Main Content Area */}
-      <main className="flex-1 flex flex-col min-w-0 overflow-y-auto">
-        {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-white border-b border-gray-200 px-6 py-3.5 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button className="md:hidden text-gray-600" onClick={() => setMobileMenuOpen(true)}>
+      {/* Main App Layout */}
+      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+        {/* Sticky Top Header (68px) */}
+        <header className="h-[68px] min-h-[68px] sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E9E8E1] px-6 lg:px-8 flex items-center justify-between">
+          {/* Left: Brand Wordmark & Page Title */}
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="md:hidden p-2 rounded-lg text-[#85877F] hover:bg-[#F4F2EC] hover:text-[#252824]"
+            >
               <Menu className="w-5 h-5" />
             </button>
-            <div>
-              <h2 className="text-lg font-bold text-gray-900 capitalize">
-                {navItems.find(n => n.id === activeTab)?.label}
-              </h2>
+
+            <div className="flex items-center gap-3">
+              <span className="font-extrabold text-[#252824] tracking-wider text-sm uppercase">FLOWMINT</span>
+              <span className="hidden sm:inline-block h-4 w-px bg-[#E9E8E1]"></span>
+              <div>
+                <h1 className="text-sm font-bold text-[#252824] flex items-center gap-2">
+                  {activeNav.label}
+                </h1>
+                <p className="hidden md:block text-[11px] text-[#85877F] font-medium leading-none mt-0.5">
+                  {activeNav.desc}
+                </p>
+              </div>
             </div>
           </div>
 
+          {/* Right: System Status, Role Selector, User Actions */}
           <div className="flex items-center gap-3">
+            {/* Live Database Status Indicator */}
+            <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#EBF1E8] border border-[#D5E1D1] text-[#3D5338] text-xs font-semibold">
+              <span className="w-2 h-2 rounded-full bg-[#73856C] animate-pulse"></span>
+              <span>Online &bull; SQLite WAL</span>
+            </div>
+
+            {/* Quick Role Switcher Pills */}
+            <div className="hidden xl:flex items-center bg-[#FAF9F5] border border-[#E9E8E1] rounded-xl p-1 gap-1 text-[11px]">
+              {[
+                { id: 'admin', label: 'Admin' },
+                { id: 'salesman_a', label: 'Sales A' },
+                { id: 'supervisor', label: 'Supervisor' },
+                { id: 'auditor', label: 'Auditor' },
+                { id: 'owner', label: 'Owner' }
+              ].map(r => (
+                <button
+                  key={r.id}
+                  onClick={() => handleRoleSwitch(r.id)}
+                  className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
+                    currentUser?.username === r.id
+                      ? 'bg-[#252824] text-white font-semibold shadow-xs'
+                      : 'text-[#85877F] hover:text-[#252824] hover:bg-white'
+                  }`}
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Run Benchmark Trigger */}
             <button
               onClick={() => setActiveTab('benchmark')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 transition-colors"
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border transition-all ${
+                activeTab === 'benchmark'
+                  ? 'bg-[#252824] text-white border-[#252824]'
+                  : 'bg-white border-[#E9E8E1] text-[#252824] hover:bg-[#F4F2EC]'
+              }`}
             >
-              <PlayCircle className="w-3.5 h-3.5 text-teal-700" />
-              Run Section 5 Benchmark
+              <PlayCircle className="w-3.5 h-3.5 text-[#73856C]" />
+              <span className="hidden sm:inline">Section 5 Benchmark</span>
+              <span className="sm:hidden">Test</span>
             </button>
           </div>
         </header>
 
         {/* Global Feedback Notifications */}
         {errorMsg && (
-          <div className="mx-6 mt-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-xs font-medium flex items-center justify-between">
-            <span>{errorMsg}</span>
-            <button onClick={() => setErrorMsg('')} className="text-red-500 font-bold ml-2">×</button>
+          <div className="mx-6 mt-4 p-3.5 rounded-xl bg-[#FDF0ED] border border-[#F5CEC5] text-[#8A3222] text-xs font-medium flex items-center justify-between shadow-xs">
+            <span className="flex items-center gap-2"><AlertCircle className="w-4 h-4 text-[#8A3222]" />{errorMsg}</span>
+            <button onClick={() => setErrorMsg('')} className="text-[#8A3222] font-bold ml-2">×</button>
           </div>
         )}
         {successMsg && (
-          <div className="mx-6 mt-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center justify-between">
-            <span>{successMsg}</span>
-            <button onClick={() => setSuccessMsg('')} className="text-emerald-500 font-bold ml-2">×</button>
+          <div className="mx-6 mt-4 p-3.5 rounded-xl bg-[#EBF1E8] border border-[#D5E1D1] text-[#3D5338] text-xs font-medium flex items-center justify-between shadow-xs">
+            <span className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-[#3D5338]" />{successMsg}</span>
+            <button onClick={() => setSuccessMsg('')} className="text-[#3D5338] font-bold ml-2">×</button>
           </div>
         )}
 
-        {/* View Routing */}
-        <div className="p-6">
-          {activeTab === 'dashboard' && <DashboardView setActiveTab={setActiveTab} />}
-          {activeTab === 'orders' && <OrdersView currentUser={currentUser} />}
-          {activeTab === 'invoices' && <InvoicesView currentUser={currentUser} />}
-          {activeTab === 'production' && <ProductionView currentUser={currentUser} />}
-          {activeTab === 'boms' && <BOMView currentUser={currentUser} />}
-          {activeTab === 'inventory' && <InventoryView />}
-          {activeTab === 'purchases' && <PurchasesView currentUser={currentUser} />}
-          {activeTab === 'costing' && <CostingView />}
-          {activeTab === 'payments' && <PaymentsView currentUser={currentUser} />}
-          {activeTab === 'reports' && <ReportsView />}
-          {activeTab === 'masters' && <MastersView currentUser={currentUser} />}
-          {activeTab === 'benchmark' && <BenchmarkView />}
-        </div>
-      </main>
+        {/* Workspace Canvas (Warm Ivory + Subtle Food Manufacturing Pattern) */}
+        <main className="flex-1 overflow-y-auto flowmint-workspace-bg p-6 lg:p-8">
+          <div className="max-w-7xl mx-auto">
+            {activeTab === 'dashboard' && <DashboardView setActiveTab={setActiveTab} currentUser={currentUser} />}
+            {activeTab === 'purchases' && <PurchasesView currentUser={currentUser} />}
+            {activeTab === 'inventory' && <InventoryView />}
+            {activeTab === 'production' && <ProductionView currentUser={currentUser} />}
+            {activeTab === 'boms' && <BOMView currentUser={currentUser} />}
+            {activeTab === 'orders' && <OrdersView currentUser={currentUser} />}
+            {activeTab === 'invoices' && <InvoicesView currentUser={currentUser} />}
+            {activeTab === 'costing' && <CostingView />}
+            {activeTab === 'payments' && <PaymentsView currentUser={currentUser} />}
+            {activeTab === 'reports' && <ReportsView />}
+            {activeTab === 'masters' && <MastersView currentUser={currentUser} />}
+            {activeTab === 'benchmark' && <BenchmarkView />}
+          </div>
+        </main>
+      </div>
     </div>
   );
 }
 
 // ==========================================
-// 1. DASHBOARD VIEW
+// 1. DASHBOARD VIEW (PREMIUM ENTERPRISE)
 // ==========================================
-function DashboardView({ setActiveTab }) {
+function DashboardView({ setActiveTab, currentUser }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [activeActivityTab, setActiveActivityTab] = useState('orders');
 
   useEffect(() => {
     loadDashboard();
@@ -242,113 +294,411 @@ function DashboardView({ setActiveTab }) {
   }
 
   if (loading || !data) {
-    return <div className="p-8 text-center text-sm text-gray-500">Loading operational dashboard metrics...</div>;
+    return (
+      <div className="p-16 flex flex-col items-center justify-center space-y-3">
+        <div className="w-8 h-8 border-2 border-[#252824] border-t-transparent rounded-full animate-spin"></div>
+        <p className="text-xs text-[#85877F] font-medium tracking-wide">Synchronizing factory operations & stock ledger...</p>
+      </div>
+    );
   }
 
   return (
     <div className="space-y-6">
-      {/* Variance Alert Banner if flagged */}
+      {/* Welcome / Manufacturing Overview Header */}
+      <div className="bg-white rounded-2xl border border-[#E9E8E1] p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="inline-block w-2 h-2 rounded-full bg-[#73856C]"></span>
+            <span className="text-xs font-semibold text-[#73856C] uppercase tracking-wider">
+              {currentUser?.role === 'admin' ? 'Executive Control Center' : `${currentUser?.role?.toUpperCase()} Portal`}
+            </span>
+          </div>
+          <h2 className="text-xl font-extrabold text-[#252824] tracking-tight">
+            Manufacturing Overview
+          </h2>
+          <p className="text-xs text-[#85877F] mt-1 max-w-2xl font-medium">
+            Consolidated operational view across procurement, stock ledger, production batching, and sales loops.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="text-right hidden sm:block">
+            <div className="text-xs font-bold text-[#252824]">Trichy Manufacturing Plant #1</div>
+            <div className="text-[11px] text-[#85877F]">Shift 1 &bull; {new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</div>
+          </div>
+          <button
+            onClick={loadDashboard}
+            className="p-2.5 rounded-xl border border-[#E9E8E1] bg-[#FAF9F5] hover:bg-white text-[#252824] text-xs font-medium transition-colors shadow-xs"
+            title="Refresh Metrics"
+          >
+            <RotateCcw className="w-4 h-4 text-[#85877F]" />
+          </button>
+        </div>
+      </div>
+
+      {/* Production Variance Alert Banner if flagged (>3%) */}
       {data.varianceAlerts?.length > 0 && (
-        <div className="p-4 rounded-lg bg-amber-50 border border-amber-200 flex items-start gap-3">
-          <AlertTriangle className="w-5 h-5 text-amber-600 mt-0.5 flex-shrink-0" />
+        <div className="p-4 rounded-2xl bg-[#FAF2DF] border border-[#EADBB8] flex items-start gap-3 shadow-xs">
+          <AlertTriangle className="w-5 h-5 text-[#785918] mt-0.5 flex-shrink-0" />
           <div className="flex-1">
-            <h4 className="text-xs font-bold text-amber-900 uppercase tracking-wide">Production Variance Alert</h4>
-            <p className="text-xs text-amber-800 mt-0.5">
-              Production run <span className="font-semibold">{data.varianceAlerts[0].run_number}</span> experienced a <span className="font-bold">{data.varianceAlerts[0].yield_variance_pct}%</span> yield variance, exceeding the strict 3% threshold.
+            <div className="flex items-center gap-2">
+              <h4 className="text-xs font-bold text-[#785918] uppercase tracking-wider">Production Yield Variance Alert</h4>
+              <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-[#EADBB8] text-[#785918]">STRICT &gt; 3%</span>
+            </div>
+            <p className="text-xs text-[#5C4312] mt-0.5">
+              Production run <span className="font-bold">{data.varianceAlerts[0].run_number}</span> recorded a <span className="font-bold text-[#8A3222]">{data.varianceAlerts[0].yield_variance_pct}%</span> yield variance on {data.varianceAlerts[0].product_name}.
             </p>
           </div>
           <button
             onClick={() => setActiveTab('production')}
-            className="text-xs font-semibold text-amber-900 underline hover:text-amber-950"
+            className="px-3 py-1.5 rounded-xl bg-white border border-[#EADBB8] text-xs font-semibold text-[#785918] hover:bg-[#FAF9F5] shadow-xs"
           >
-            Review Run
+            Audit Run
           </button>
         </div>
       )}
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 bg-white rounded-lg border border-gray-200 shadow-sm">
-          <div className="text-xs font-medium text-gray-500">Today's Orders</div>
-          <div className="mt-2 text-2xl font-bold text-gray-900">{data.todayOrders.count} <span className="text-sm font-normal text-gray-500">({data.todayOrders.totalPackets} pkts)</span></div>
-          <div className="mt-1 text-xs text-gray-600 font-medium">{formatINR(data.todayOrders.totalPaisa)} booking value</div>
+      {/* Business KPI Section (6 Metrics with visual variety) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5">
+        {/* Total Purchases */}
+        <div className="p-5 bg-white rounded-2xl border border-[#E9E8E1] shadow-xs flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between text-xs font-medium text-[#85877F]">
+              <span>Purchases (MTD)</span>
+              <ShoppingBag className="w-3.5 h-3.5 text-[#73856C]" />
+            </div>
+            <div className="mt-2 text-lg font-extrabold text-[#252824]">
+              {formatINR(data.kpis?.totalPurchasesPaisa || 0)}
+            </div>
+          </div>
+          <div className="mt-2 text-[11px] text-[#73856C] font-semibold">
+            {data.kpis?.totalPurchasesCount || 0} Inward Receipts
+          </div>
         </div>
 
-        <div className="p-5 bg-white rounded-lg border border-gray-200 shadow-sm">
-          <div className="text-xs font-medium text-gray-500">Pending Order Approvals</div>
-          <div className="mt-2 text-2xl font-bold text-teal-700">{data.pendingApprovalsCount}</div>
-          <div className="mt-1 text-xs text-gray-500">Awaiting stock verification</div>
+        {/* Inventory Value */}
+        <div className="p-5 bg-white rounded-2xl border border-[#E9E8E1] shadow-xs flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between text-xs font-medium text-[#85877F]">
+              <span>Inventory Valuation</span>
+              <Package className="w-3.5 h-3.5 text-[#73856C]" />
+            </div>
+            <div className="mt-2 text-lg font-extrabold text-[#252824]">
+              {formatINR(data.kpis?.inventoryValuePaisa || 0)}
+            </div>
+          </div>
+          <div className="mt-2 text-[11px] text-[#85877F] font-medium">
+            Weighted Avg &bull; {data.inventory?.length || 6} Items
+          </div>
         </div>
 
-        <div className="p-5 bg-white rounded-lg border border-gray-200 shadow-sm">
-          <div className="text-xs font-medium text-gray-500">Total Production Output</div>
-          <div className="mt-2 text-2xl font-bold text-gray-900">{data.production.totalPacketsProduced} <span className="text-sm font-normal text-gray-500">pkts</span></div>
-          <div className="mt-1 text-xs text-teal-700 font-semibold">Avg Cost: {formatINR(data.production.avgCostPerPacketPaisa)} / pkt</div>
+        {/* Production Output */}
+        <div className="p-5 bg-white rounded-2xl border border-[#E9E8E1] shadow-xs flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between text-xs font-medium text-[#85877F]">
+              <span>Output (Good Pkts)</span>
+              <Factory className="w-3.5 h-3.5 text-[#73856C]" />
+            </div>
+            <div className="mt-2 text-lg font-extrabold text-[#252824]">
+              {data.production?.totalPacketsProduced || 0} <span className="text-xs font-normal text-[#85877F]">pkts</span>
+            </div>
+          </div>
+          <div className="mt-2 text-[11px] text-[#73856C] font-semibold">
+            Avg: {formatINR(data.production?.avgCostPerPacketPaisa || 0)}/pkt
+          </div>
         </div>
 
-        <div className="p-5 bg-white rounded-lg border border-gray-200 shadow-sm">
-          <div className="text-xs font-medium text-gray-500">Outstanding Receivables</div>
-          <div className="mt-2 text-2xl font-bold text-gray-900">{formatINR(data.receivables.totalOutstandingPaisa)}</div>
-          <div className="mt-1 text-xs text-gray-500">{data.receivables.overdueCustomers} customer(s) with balance</div>
+        {/* Total Invoiced Sales */}
+        <div className="p-5 bg-white rounded-2xl border border-[#E9E8E1] shadow-xs flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between text-xs font-medium text-[#85877F]">
+              <span>Invoiced Sales</span>
+              <Receipt className="w-3.5 h-3.5 text-[#73856C]" />
+            </div>
+            <div className="mt-2 text-lg font-extrabold text-[#252824]">
+              {formatINR(data.kpis?.totalSalesPaisa || 0)}
+            </div>
+          </div>
+          <div className="mt-2 text-[11px] text-[#73856C] font-semibold">
+            {data.kpis?.totalSalesCount || 0} GST Invoices Raised
+          </div>
+        </div>
+
+        {/* Outstanding Receivables */}
+        <div className="p-5 bg-white rounded-2xl border border-[#E9E8E1] shadow-xs flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between text-xs font-medium text-[#85877F]">
+              <span>Receivables Due</span>
+              <CreditCard className="w-3.5 h-3.5 text-[#8A3222]" />
+            </div>
+            <div className="mt-2 text-lg font-extrabold text-[#252824]">
+              {formatINR(data.receivables?.totalOutstandingPaisa || 0)}
+            </div>
+          </div>
+          <div className="mt-2 text-[11px] text-[#85877F] font-medium">
+            {data.receivables?.overdueCustomers || 0} Accounts with dues
+          </div>
+        </div>
+
+        {/* Low Stock Alerts */}
+        <div className="p-5 bg-white rounded-2xl border border-[#E9E8E1] shadow-xs flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between text-xs font-medium text-[#85877F]">
+              <span>Stock Status</span>
+              <ShieldAlert className="w-3.5 h-3.5 text-[#785918]" />
+            </div>
+            <div className="mt-2 text-lg font-extrabold text-[#252824]">
+              {data.kpis?.lowStockCount > 0 ? (
+                <span className="text-[#8A3222]">{data.kpis.lowStockCount} Items Low</span>
+              ) : (
+                <span className="text-[#3D5338]">Healthy</span>
+              )}
+            </div>
+          </div>
+          <div className="mt-2 text-[11px] text-[#85877F] font-medium">
+            {data.pendingApprovalsCount || 0} Orders pending approval
+          </div>
         </div>
       </div>
 
-      {/* Two Column Layout: Current Stock vs Recent Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Real-time Inventory Status */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-bold text-gray-900">Current Factory Inventory</h3>
-            <button onClick={() => setActiveTab('inventory')} className="text-xs font-semibold text-teal-700 hover:underline">
-              View Full Ledger &rarr;
-            </button>
+      {/* Main Grid: Operational Activity Tabs + Real-Time Stock Status */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Operational Activity Section (2 Columns) */}
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-[#E9E8E1] shadow-xs overflow-hidden">
+          {/* Activity Section Header with Tabs */}
+          <div className="p-5 border-b border-[#E9E8E1] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-[#252824]">Live Operations Activity</h3>
+              <p className="text-xs text-[#85877F]">Recent transactions across active factory supply chain loops</p>
+            </div>
+
+            {/* Sub-tabs */}
+            <div className="flex items-center bg-[#FAF9F5] border border-[#E9E8E1] rounded-xl p-1 gap-1">
+              {[
+                { id: 'orders', label: 'Orders' },
+                { id: 'runs', label: 'Production' },
+                { id: 'purchases', label: 'Purchases' },
+                { id: 'invoices', label: 'Invoices' }
+              ].map(t => (
+                <button
+                  key={t.id}
+                  onClick={() => setActiveActivityTab(t.id)}
+                  className={`px-3 py-1 rounded-lg text-xs font-medium transition-all ${
+                    activeActivityTab === t.id
+                      ? 'bg-[#252824] text-white font-semibold shadow-xs'
+                      : 'text-[#85877F] hover:text-[#252824]'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="divide-y divide-gray-100">
-            {data.inventory?.map(item => (
-              <div key={item.id} className="py-2.5 flex items-center justify-between text-xs">
-                <div>
-                  <span className="font-semibold text-gray-900">{item.name}</span>
-                  <span className="ml-2 px-1.5 py-0.5 rounded text-[10px] bg-gray-100 text-gray-600 font-medium">{item.category}</span>
-                </div>
-                <div className="text-right">
-                  <span className="font-bold text-gray-900">{item.current_stock}</span>{' '}
-                  <span className="text-gray-500">{item.uom}</span>
-                </div>
-              </div>
-            ))}
+
+          {/* Activity Tab Content */}
+          <div className="p-0 overflow-x-auto">
+            {/* Orders Tab */}
+            {activeActivityTab === 'orders' && (
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#FAF9F5] text-[#85877F] font-semibold text-[11px] uppercase tracking-wider border-b border-[#E9E8E1]">
+                  <tr>
+                    <th className="px-5 py-3">Order Number</th>
+                    <th className="px-5 py-3">Customer</th>
+                    <th className="px-5 py-3 text-right">Packets</th>
+                    <th className="px-5 py-3 text-right">Subtotal</th>
+                    <th className="px-5 py-3 text-center">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E9E8E1]">
+                  {data.recentOrders?.length === 0 ? (
+                    <tr><td colSpan="5" className="px-5 py-8 text-center text-[#85877F]">No sales orders recorded yet.</td></tr>
+                  ) : (
+                    data.recentOrders?.map(o => (
+                      <tr key={o.id} className="hover:bg-[#FBFBF9] transition-colors">
+                        <td className="px-5 py-3 font-semibold text-[#252824]">{o.order_number}</td>
+                        <td className="px-5 py-3 text-[#252824] font-medium">{o.customer_name}</td>
+                        <td className="px-5 py-3 text-right font-medium text-[#85877F]">{o.total_packets} pkts</td>
+                        <td className="px-5 py-3 text-right font-bold text-[#252824]">{formatINR(o.subtotal_paisa)}</td>
+                        <td className="px-5 py-3 text-center">
+                          <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                            o.status === 'APPROVED' ? 'bg-[#EAF0F6] text-[#2B4C7E] border border-[#CCDCEE]' :
+                            o.status === 'DISPATCHED' ? 'bg-[#EBF1E8] text-[#3D5338] border border-[#D5E1D1]' :
+                            o.status === 'REJECTED' ? 'bg-[#FDF0ED] text-[#8A3222] border border-[#F5CEC5]' :
+                            'bg-[#FAF2DF] text-[#785918] border border-[#EADBB8]'
+                          }`}>
+                            {o.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            )}
+
+            {/* Production Tab */}
+            {activeActivityTab === 'runs' && (
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#FAF9F5] text-[#85877F] font-semibold text-[11px] uppercase tracking-wider border-b border-[#E9E8E1]">
+                  <tr>
+                    <th className="px-5 py-3">Run Number</th>
+                    <th className="px-5 py-3">Product</th>
+                    <th className="px-5 py-3 text-right">Good Output</th>
+                    <th className="px-5 py-3 text-center">Yield Variance</th>
+                    <th className="px-5 py-3 text-center">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E9E8E1]">
+                  {data.recentProductionRuns?.length === 0 ? (
+                    <tr><td colSpan="5" className="px-5 py-8 text-center text-[#85877F]">No production batches posted yet.</td></tr>
+                  ) : (
+                    data.recentProductionRuns?.map(r => (
+                      <tr key={r.id} className="hover:bg-[#FBFBF9] transition-colors">
+                        <td className="px-5 py-3 font-semibold text-[#252824]">{r.run_number}</td>
+                        <td className="px-5 py-3 text-[#252824] font-medium">{r.product_name}</td>
+                        <td className="px-5 py-3 text-right font-bold text-[#252824]">{r.actual_good_packets} pkts</td>
+                        <td className="px-5 py-3 text-center">
+                          <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            Math.abs(r.yield_variance_pct) > 3.0 ? 'bg-[#FAF2DF] text-[#785918] border border-[#EADBB8]' : 'bg-[#EBF1E8] text-[#3D5338]'
+                          }`}>
+                            {r.yield_variance_pct > 0 ? `+${r.yield_variance_pct}%` : `${r.yield_variance_pct}%`}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3 text-center">
+                          <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#EBF1E8] text-[#3D5338]">
+                            {r.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            )}
+
+            {/* Purchases Tab */}
+            {activeActivityTab === 'purchases' && (
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#FAF9F5] text-[#85877F] font-semibold text-[11px] uppercase tracking-wider border-b border-[#E9E8E1]">
+                  <tr>
+                    <th className="px-5 py-3">PO Number</th>
+                    <th className="px-5 py-3">Supplier</th>
+                    <th className="px-5 py-3">Date</th>
+                    <th className="px-5 py-3 text-right">Total Amount</th>
+                    <th className="px-5 py-3 text-center">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E9E8E1]">
+                  {data.recentPurchases?.length === 0 ? (
+                    <tr><td colSpan="5" className="px-5 py-8 text-center text-[#85877F]">No purchase receipts logged.</td></tr>
+                  ) : (
+                    data.recentPurchases?.map(p => (
+                      <tr key={p.id} className="hover:bg-[#FBFBF9] transition-colors">
+                        <td className="px-5 py-3 font-semibold text-[#252824]">{p.purchase_number}</td>
+                        <td className="px-5 py-3 text-[#252824] font-medium">{p.supplier_name}</td>
+                        <td className="px-5 py-3 text-[#85877F]">{p.purchase_date}</td>
+                        <td className="px-5 py-3 text-right font-bold text-[#252824]">{formatINR(p.total_amount_paisa)}</td>
+                        <td className="px-5 py-3 text-center">
+                          <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#EBF1E8] text-[#3D5338]">
+                            {p.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            )}
+
+            {/* Invoices Tab */}
+            {activeActivityTab === 'invoices' && (
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#FAF9F5] text-[#85877F] font-semibold text-[11px] uppercase tracking-wider border-b border-[#E9E8E1]">
+                  <tr>
+                    <th className="px-5 py-3">Invoice Number</th>
+                    <th className="px-5 py-3">Customer</th>
+                    <th className="px-5 py-3">Date</th>
+                    <th className="px-5 py-3 text-right">Taxable</th>
+                    <th className="px-5 py-3 text-center">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E9E8E1]">
+                  {data.recentInvoices?.length === 0 ? (
+                    <tr><td colSpan="5" className="px-5 py-8 text-center text-[#85877F]">No GST tax invoices issued yet.</td></tr>
+                  ) : (
+                    data.recentInvoices?.map(inv => (
+                      <tr key={inv.id} className="hover:bg-[#FBFBF9] transition-colors">
+                        <td className="px-5 py-3 font-semibold text-[#252824]">{inv.invoice_number}</td>
+                        <td className="px-5 py-3 text-[#252824] font-medium">{inv.customer_name}</td>
+                        <td className="px-5 py-3 text-[#85877F]">{inv.invoice_date}</td>
+                        <td className="px-5 py-3 text-right font-bold text-[#252824]">{formatINR(inv.total_amount_paisa)}</td>
+                        <td className="px-5 py-3 text-center">
+                          <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                            inv.status === 'DISPATCHED' ? 'bg-[#EBF1E8] text-[#3D5338]' : 'bg-[#EAF0F6] text-[#2B4C7E]'
+                          }`}>
+                            {inv.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            )}
           </div>
         </div>
 
-        {/* Recent Tax Invoices */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-bold text-gray-900">Recent Tax Invoices</h3>
-            <button onClick={() => setActiveTab('invoices')} className="text-xs font-semibold text-teal-700 hover:underline">
-              View All Invoices &rarr;
-            </button>
-          </div>
-          {data.recentInvoices?.length === 0 ? (
-            <div className="py-8 text-center text-xs text-gray-400">No invoices generated yet.</div>
-          ) : (
-            <div className="divide-y divide-gray-100">
-              {data.recentInvoices?.map(inv => (
-                <div key={inv.id} className="py-2.5 flex items-center justify-between text-xs">
-                  <div>
-                    <p className="font-bold text-teal-800">{inv.invoice_number}</p>
-                    <p className="text-gray-500 text-[11px]">{inv.customer_name} &bull; {inv.invoice_date}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-bold text-gray-900">{formatINR(inv.total_amount_paisa)}</p>
-                    <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-                      inv.status === 'DISPATCHED' ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-700'
-                    }`}>
-                      {inv.status}
-                    </span>
-                  </div>
-                </div>
-              ))}
+        {/* Real-time Inventory Levels Glance (1 Column) */}
+        <div className="bg-white rounded-2xl border border-[#E9E8E1] shadow-xs p-5 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-sm font-bold text-[#252824]">Factory Inventory</h3>
+                <p className="text-xs text-[#85877F]">Live balances & reorder levels</p>
+              </div>
+              <button
+                onClick={() => setActiveTab('inventory')}
+                className="text-xs font-semibold text-[#73856C] hover:underline"
+              >
+                View Ledger &rarr;
+              </button>
             </div>
-          )}
+
+            <div className="space-y-3">
+              {data.inventory?.map(item => {
+                const stock = Number(item.current_stock);
+                const isFinished = item.category === 'FINISHED_GOOD';
+                const isLow = stock <= (item.reorder_level || 25);
+                return (
+                  <div key={item.id} className="p-3 rounded-xl bg-[#FAF9F5] border border-[#E9E8E1] flex items-center justify-between">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-xs text-[#252824]">{item.name}</span>
+                        {isLow && (
+                          <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-[#FAF2DF] text-[#785918]">LOW</span>
+                        )}
+                      </div>
+                      <span className="text-[10px] text-[#85877F] font-mono">{item.code} &bull; {item.category.replace('_', ' ')}</span>
+                    </div>
+
+                    <div className="text-right">
+                      <div className="text-xs font-extrabold text-[#252824]">
+                        {stock} <span className="text-[10px] font-normal text-[#85877F]">{item.uom}</span>
+                      </div>
+                      <div className="text-[10px] text-[#73856C] font-semibold">
+                        {formatINR(Math.round(stock * (item.unit_cost_paisa || 0)))}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="mt-4 pt-3 border-t border-[#E9E8E1] flex items-center justify-between text-xs">
+            <span className="text-[#85877F] font-medium">Perpetual Stock Traceability</span>
+            <span className="text-[#73856C] font-semibold">100% Reconciled</span>
+          </div>
         </div>
       </div>
     </div>
@@ -356,193 +706,129 @@ function DashboardView({ setActiveTab }) {
 }
 
 // ==========================================
-// 2. SALES & ORDERS VIEW
+// 2. PURCHASES & INWARD STOCK VIEW
 // ==========================================
-function OrdersView({ currentUser }) {
-  const [orders, setOrders] = useState([]);
-  const [customers, setCustomers] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [showNewOrderModal, setShowNewOrderModal] = useState(false);
-  const [loading, setLoading] = useState(true);
+function PurchasesView({ currentUser }) {
+  const [purchases, setPurchases] = useState([]);
+  const [suppliers, setSuppliers] = useState([]);
+  const [rawItems, setRawItems] = useState([]);
+  const [showModal, setShowModal] = useState(false);
 
-  // Form State
-  const [selectedCustomerId, setSelectedCustomerId] = useState('');
-  const [selectedProductId, setSelectedProductId] = useState('');
-  const [orderQty, setOrderQty] = useState('');
-  const [orderNotes, setOrderNotes] = useState('');
-  const [orderError, setOrderError] = useState('');
+  const [supplierId, setSupplierId] = useState('');
+  const [itemId, setItemId] = useState('');
+  const [qty, setQty] = useState('');
+  const [rateINR, setRateINR] = useState('');
+  const [purchaseError, setPurchaseError] = useState('');
 
   useEffect(() => {
-    loadData();
+    loadPurchases();
   }, []);
 
-  async function loadData() {
-    setLoading(true);
+  async function loadPurchases() {
     try {
-      const [ordRes, custRes, prodRes] = await Promise.all([
-        api.getOrders(),
-        api.getCustomers(),
-        api.getItems('FINISHED_GOOD')
+      const [purRes, supRes, itemRes] = await Promise.all([
+        api.getPurchases(),
+        api.getSuppliers(),
+        api.getItems()
       ]);
-      setOrders(ordRes);
-      setCustomers(custRes);
-      setProducts(prodRes);
-      if (custRes.length > 0) setSelectedCustomerId(custRes[0].id);
-      if (prodRes.length > 0) setSelectedProductId(prodRes[0].id);
+      setPurchases(purRes);
+      setSuppliers(supRes);
+      const raw = itemRes.filter(i => i.category !== 'FINISHED_GOOD');
+      setRawItems(raw);
+      if (supRes.length > 0) setSupplierId(supRes[0].id);
+      if (raw.length > 0) setItemId(raw[0].id);
     } catch (err) {
       console.error(err);
-    } finally {
-      setLoading(false);
     }
   }
 
-  async function handleCreateOrder(e) {
+  async function handleCreatePurchase(e) {
     e.preventDefault();
-    setOrderError('');
-    const custId = Number(selectedCustomerId || (customers[0]?.id || 0));
-    const prodId = Number(selectedProductId || (products[0]?.id || 0));
+    setPurchaseError('');
+    const supId = Number(supplierId || (suppliers[0]?.id || 0));
+    const matId = Number(itemId || (rawItems[0]?.id || 0));
 
-    if (!custId) {
-      setOrderError('Please select a valid customer');
+    if (!supId) {
+      setPurchaseError('Please select a valid supplier');
       return;
     }
-    if (!prodId) {
-      setOrderError('Please select a valid finished good product');
+    if (!matId) {
+      setPurchaseError('Please select a valid material item');
       return;
     }
-    if (!orderQty || Number(orderQty) <= 0) {
-      setOrderError('Quantity must be greater than zero');
+    if (!qty || !rateINR || Number(qty) <= 0 || Number(rateINR) <= 0) {
+      setPurchaseError('Please enter valid quantity and rate');
       return;
     }
 
     try {
-      const prod = products.find(p => Number(p.id) === prodId);
-      await api.createOrder({
-        customerId: custId,
-        items: [
-          { productId: prodId, qtyPackets: Number(orderQty), unitPricePaisa: prod?.selling_price_paisa || 5000 }
-        ],
-        notes: orderNotes
-      });
-      setShowNewOrderModal(false);
-      setOrderQty('');
-      setOrderNotes('');
-      loadData();
-    } catch (err) {
-      setOrderError(err.message);
-    }
-  }
-
-  async function handleApprove(orderId) {
-    try {
-      await api.approveOrder(orderId);
-      loadData();
-    } catch (err) {
-      alert(`Approval error: ${err.message}`);
-    }
-  }
-
-  async function handleReject(orderId) {
-    const reason = prompt('Enter rejection reason:');
-    if (reason) {
-      try {
-        await api.rejectOrder(orderId, reason);
-        loadData();
-      } catch (err) {
-        alert(err.message);
+      const it = rawItems.find(i => Number(i.id) === matId);
+      if (!it) {
+        setPurchaseError('Selected material item not found');
+        return;
       }
+      await api.createPurchase({
+        supplierId: supId,
+        items: [
+          { itemId: matId, qty: Number(qty), uom: it.uom, unitRatePaisa: Math.round(Number(rateINR) * 100) }
+        ],
+        notes: 'Inward material receipt'
+      });
+      setShowModal(false);
+      setQty('');
+      setRateINR('');
+      loadPurchases();
+    } catch (err) {
+      setPurchaseError(err.message);
     }
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h3 className="text-base font-bold text-gray-900">Orders & Field Booking</h3>
-          <p className="text-xs text-gray-500">Live order taking with automated stock verification and shortage checks</p>
+          <h2 className="text-xl font-extrabold text-[#252824] tracking-tight">Procurement & Purchases</h2>
+          <p className="text-xs text-[#85877F] mt-0.5">Record inward material receipts and auto-recalibrate weighted-average inventory valuation</p>
         </div>
         <button
-          onClick={() => setShowNewOrderModal(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-teal-700 text-white hover:bg-teal-800 shadow-sm"
+          onClick={() => setShowModal(true)}
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#252824] text-white hover:bg-[#383C36] font-semibold text-xs shadow-xs transition-all"
         >
           <Plus className="w-4 h-4" />
-          Take New Order (Mobile)
+          Record Inward Purchase
         </button>
       </div>
 
-      {/* Orders Table */}
-      <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl border border-[#E9E8E1] shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-gray-50 text-gray-600 font-semibold border-b border-gray-200">
+            <thead className="bg-[#FAF9F5] text-[#85877F] font-semibold text-[11px] uppercase tracking-wider border-b border-[#E9E8E1]">
               <tr>
-                <th className="px-4 py-3">Order No</th>
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3">Customer</th>
-                <th className="px-4 py-3">Salesman</th>
-                <th className="px-4 py-3 text-right">Packets</th>
-                <th className="px-4 py-3 text-right">Amount</th>
-                <th className="px-4 py-3 text-center">Stock Check</th>
-                <th className="px-4 py-3 text-center">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-5 py-3.5">PO Number</th>
+                <th className="px-5 py-3.5">Receipt Date</th>
+                <th className="px-5 py-3.5">Supplier</th>
+                <th className="px-5 py-3.5">Materials Inwarded</th>
+                <th className="px-5 py-3.5 text-right">Total (INR)</th>
+                <th className="px-5 py-3.5 text-center">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
-              {orders.length === 0 ? (
-                <tr>
-                  <td colSpan="9" className="px-4 py-8 text-center text-gray-400">No orders placed yet.</td>
-                </tr>
+            <tbody className="divide-y divide-[#E9E8E1]">
+              {purchases.length === 0 ? (
+                <tr><td colSpan="6" className="px-5 py-8 text-center text-[#85877F]">No purchase receipts found.</td></tr>
               ) : (
-                orders.map(o => (
-                  <tr key={o.id} className="hover:bg-gray-50/70">
-                    <td className="px-4 py-3 font-semibold text-teal-800">{o.order_number}</td>
-                    <td className="px-4 py-3 text-gray-600">{o.order_date}</td>
-                    <td className="px-4 py-3 font-medium text-gray-900">
-                      {o.customer_name}
-                      <span className="block text-[10px] text-gray-400">{o.customer_state}</span>
+                purchases.map(p => (
+                  <tr key={p.id} className="hover:bg-[#FBFBF9] transition-colors">
+                    <td className="px-5 py-3.5 font-bold text-[#252824]">{p.purchase_number}</td>
+                    <td className="px-5 py-3.5 text-[#85877F]">{p.purchase_date}</td>
+                    <td className="px-5 py-3.5 font-semibold text-[#252824]">{p.supplier_name}</td>
+                    <td className="px-5 py-3.5 text-[#252824]">
+                      {p.items?.map(it => `${it.qty} ${it.uom} ${it.item_name} @ ₹${(it.unit_rate_paisa/100).toFixed(2)}`).join(', ')}
                     </td>
-                    <td className="px-4 py-3 text-gray-600">{o.salesman_name}</td>
-                    <td className="px-4 py-3 text-right font-medium">{o.total_packets} pkts</td>
-                    <td className="px-4 py-3 text-right font-bold text-gray-900">{formatINR(o.subtotal_paisa)}</td>
-                    <td className="px-4 py-3 text-center">
-                      {o.stock_check_passed ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          <CheckCircle className="w-3 h-3" /> In Stock
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-red-50 text-red-700 border border-red-200">
-                          <AlertTriangle className="w-3 h-3" /> Shortage: {o.shortage_packets} pkts
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-center">
-                      <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold tracking-wide uppercase ${
-                        o.status === 'APPROVED' ? 'bg-blue-50 text-blue-700 border border-blue-200' :
-                        o.status === 'INVOICED' ? 'bg-purple-50 text-purple-700 border border-purple-200' :
-                        o.status === 'DISPATCHED' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
-                        o.status === 'REJECTED' ? 'bg-gray-100 text-gray-600' :
-                        'bg-amber-50 text-amber-700 border border-amber-200'
-                      }`}>
-                        {o.status}
+                    <td className="px-5 py-3.5 text-right font-extrabold text-[#252824]">{formatINR(p.total_amount_paisa)}</td>
+                    <td className="px-5 py-3.5 text-center">
+                      <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#EBF1E8] text-[#3D5338] border border-[#D5E1D1]">
+                        {p.status}
                       </span>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {o.status === 'SUBMITTED' && ['admin', 'owner'].includes(currentUser?.role) && (
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            onClick={() => handleApprove(o.id)}
-                            className="px-2.5 py-1 text-[11px] font-bold rounded bg-teal-700 text-white hover:bg-teal-800"
-                          >
-                            Approve
-                          </button>
-                          <button
-                            onClick={() => handleReject(o.id)}
-                            className="px-2.5 py-1 text-[11px] font-medium rounded border border-gray-300 text-gray-600 hover:bg-gray-100"
-                          >
-                            Reject
-                          </button>
-                        </div>
-                      )}
                     </td>
                   </tr>
                 ))
@@ -552,92 +838,87 @@ function OrdersView({ currentUser }) {
         </div>
       </div>
 
-      {/* New Order Modal (Optimized for Mobile Salesman) */}
-      {showNewOrderModal && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 border border-gray-200">
-            <div className="flex items-center justify-between mb-4 border-b pb-3">
-              <h4 className="text-sm font-bold text-gray-900">New Field Sales Order</h4>
-              <button onClick={() => setShowNewOrderModal(false)} className="text-gray-400 hover:text-gray-600 font-bold text-lg">×</button>
+      {showModal && (
+        <div className="fixed inset-0 z-50 bg-[#252824]/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-[#E9E8E1]">
+            <div className="flex items-center justify-between pb-3.5 border-b border-[#E9E8E1] mb-4">
+              <h4 className="text-sm font-bold text-[#252824]">Record Material Purchase Receipt</h4>
+              <button onClick={() => setShowModal(false)} className="text-[#85877F] hover:text-[#252824] text-lg font-bold">×</button>
             </div>
 
-            {orderError && (
-              <div className="mb-4 p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700 font-medium">
-                {orderError}
+            {purchaseError && (
+              <div className="mb-4 p-3 rounded-xl bg-[#FDF0ED] border border-[#F5CEC5] text-xs text-[#8A3222] font-medium">
+                {purchaseError}
               </div>
             )}
 
-            <form onSubmit={handleCreateOrder} className="space-y-4 text-xs">
+            <form onSubmit={handleCreatePurchase} className="space-y-4 text-xs">
               <div>
-                <label className="block font-semibold text-gray-700 mb-1">Select Customer</label>
+                <label className="block font-semibold text-[#252824] mb-1.5">Supplier / Vendor</label>
                 <select
-                  value={selectedCustomerId}
-                  onChange={e => setSelectedCustomerId(e.target.value)}
-                  className="w-full px-3 py-2 border rounded-lg bg-gray-50 focus:bg-white text-xs border-gray-300 focus:border-teal-600 outline-none"
+                  value={supplierId}
+                  onChange={e => setSupplierId(e.target.value)}
+                  className="w-full px-3.5 py-2.5 border rounded-xl bg-[#FAF9F5] text-xs border-[#E9E8E1] text-[#252824] focus:bg-white focus:border-[#252824] outline-none"
                 >
-                  {customers.map(c => (
-                    <option key={c.id} value={c.id}>{c.name} ({c.state})</option>
+                  {suppliers.map(s => (
+                    <option key={s.id} value={s.id}>{s.name} ({s.state})</option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label className="block font-semibold text-gray-700 mb-1">Select Product</label>
+                <label className="block font-semibold text-[#252824] mb-1.5">Raw Material / Packaging</label>
                 <select
-                  value={selectedProductId}
-                  onChange={e => setSelectedProductId(e.target.value)}
-                  className="w-full px-3 py-2 border rounded-lg bg-gray-50 focus:bg-white text-xs border-gray-300 focus:border-teal-600 outline-none"
+                  value={itemId}
+                  onChange={e => setItemId(e.target.value)}
+                  className="w-full px-3.5 py-2.5 border rounded-xl bg-[#FAF9F5] text-xs border-[#E9E8E1] text-[#252824] focus:bg-white focus:border-[#252824] outline-none"
                 >
-                  {products.map(p => (
-                    <option key={p.id} value={p.id}>{p.name} - ₹{(p.selling_price_paisa / 100).toFixed(2)}/pkt (Stock: {p.current_stock})</option>
+                  {rawItems.map(it => (
+                    <option key={it.id} value={it.id}>{it.name} ({it.uom})</option>
                   ))}
                 </select>
               </div>
 
-              <div>
-                <label className="block font-semibold text-gray-700 mb-1">Order Quantity (Packets)</label>
-                <input
-                  type="number"
-                  min="1"
-                  placeholder="e.g. 150"
-                  value={orderQty}
-                  onChange={e => setOrderQty(e.target.value)}
-                  className="w-full px-3 py-2 border rounded-lg bg-white text-xs border-gray-300 focus:border-teal-600 outline-none font-bold text-sm"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-gray-700 mb-1">Order Notes (Optional)</label>
-                <input
-                  type="text"
-                  placeholder="Delivery notes / scheme"
-                  value={orderNotes}
-                  onChange={e => setOrderNotes(e.target.value)}
-                  className="w-full px-3 py-2 border rounded-lg bg-white text-xs border-gray-300 focus:border-teal-600 outline-none"
-                />
-              </div>
-
-              {orderQty > 0 && (
-                <div className="p-3 bg-teal-50/70 border border-teal-100 rounded-lg flex items-center justify-between text-teal-900 font-medium">
-                  <span>Estimated Total (excl tax):</span>
-                  <span className="font-bold text-sm">{formatINR(Number(orderQty) * 5000)}</span>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-[#252824] mb-1.5">Quantity Received</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    placeholder="e.g. 60"
+                    value={qty}
+                    onChange={e => setQty(e.target.value)}
+                    className="w-full px-3.5 py-2.5 border rounded-xl bg-[#FAF9F5] text-xs border-[#E9E8E1] text-[#252824] focus:bg-white focus:border-[#252824] outline-none"
+                    required
+                  />
                 </div>
-              )}
+                <div>
+                  <label className="block font-semibold text-[#252824] mb-1.5">Unit Rate (₹ INR)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    placeholder="e.g. 45.00"
+                    value={rateINR}
+                    onChange={e => setRateINR(e.target.value)}
+                    className="w-full px-3.5 py-2.5 border rounded-xl bg-[#FAF9F5] text-xs border-[#E9E8E1] text-[#252824] focus:bg-white focus:border-[#252824] outline-none"
+                    required
+                  />
+                </div>
+              </div>
 
-              <div className="pt-2 flex items-center justify-end gap-2 border-t">
+              <div className="pt-2 flex justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowNewOrderModal(false)}
-                  className="px-4 py-2 border rounded-lg font-medium text-gray-600 hover:bg-gray-100"
+                  onClick={() => setShowModal(false)}
+                  className="px-4 py-2.5 text-xs font-medium rounded-xl border border-[#E9E8E1] text-[#85877F] hover:bg-[#F4F2EC]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-teal-700 text-white font-bold rounded-lg hover:bg-teal-800"
+                  className="px-4 py-2.5 text-xs font-semibold rounded-xl bg-[#252824] text-white hover:bg-[#383C36] shadow-xs"
                 >
-                  Submit Order
+                  Commit Inward Stock
                 </button>
               </div>
             </form>
@@ -649,244 +930,252 @@ function OrdersView({ currentUser }) {
 }
 
 // ==========================================
-// 3. GST INVOICES VIEW
+// 3. INVENTORY & STOCK LEDGER VIEW
 // ==========================================
-function InvoicesView({ currentUser }) {
-  const [invoices, setInvoices] = useState([]);
-  const [approvedOrders, setApprovedOrders] = useState([]);
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [selectedOrderId, setSelectedOrderId] = useState('');
-  const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().split('T')[0]);
-  const [errorMsg, setErrorMsg] = useState('');
+function InventoryView() {
+  const [activeSubTab, setActiveSubTab] = useState('summary');
+  const [summary, setSummary] = useState([]);
+  const [ledger, setLedger] = useState([]);
+  const [items, setItems] = useState([]);
+  const [selectedItemId, setSelectedItemId] = useState('');
+  const [showAdjustModal, setShowAdjustModal] = useState(false);
+  const [adjustTargetQty, setAdjustTargetQty] = useState('');
+  const [adjustReason, setAdjustReason] = useState('');
 
   useEffect(() => {
-    loadInvoices();
-  }, []);
+    loadInventory();
+  }, [activeSubTab, selectedItemId]);
 
-  async function loadInvoices() {
+  async function loadInventory() {
     try {
-      const [invRes, ordRes] = await Promise.all([
-        api.getInvoices(),
-        api.getOrders()
-      ]);
-      setInvoices(invRes);
-      const appOrders = ordRes.filter(o => o.status === 'APPROVED');
-      setApprovedOrders(appOrders);
-      if (appOrders.length > 0) setSelectedOrderId(appOrders[0].id);
+      const itemsList = await api.getItems();
+      setItems(itemsList);
+      if (activeSubTab === 'summary') {
+        const res = await api.getInventorySummary();
+        setSummary(res);
+      } else {
+        const res = await api.getStockLedger({ itemId: selectedItemId || undefined });
+        setLedger(res);
+      }
     } catch (err) {
       console.error(err);
     }
   }
 
-  async function handleCreateInvoice(e) {
+  async function handleAdjustStock(e) {
     e.preventDefault();
-    setErrorMsg('');
-    const ordId = Number(selectedOrderId || (approvedOrders[0]?.id || 0));
-    if (!ordId) {
-      setErrorMsg('Please select an approved order to invoice');
-      return;
-    }
-
+    if (!selectedItemId || !adjustTargetQty) return;
     try {
-      await api.createInvoiceFromOrder({
-        orderId: ordId,
-        invoiceDate
+      await api.adjustStock({
+        itemId: Number(selectedItemId),
+        adjustedQty: Number(adjustTargetQty),
+        reason: adjustReason || 'Physical inventory audit reconciliation'
       });
-      setShowCreateModal(false);
-      loadInvoices();
+      setShowAdjustModal(false);
+      setAdjustTargetQty('');
+      setAdjustReason('');
+      loadInventory();
     } catch (err) {
-      setErrorMsg(err.message);
-    }
-  }
-
-  async function handleDispatch(invoiceId) {
-    if (confirm('Confirm dispatch? This will deduct finished goods from stock ledger.')) {
-      try {
-        await api.dispatchInvoice(invoiceId);
-        loadInvoices();
-      } catch (err) {
-        alert(err.message);
-      }
-    }
-  }
-
-  async function handleCancel(invoiceId) {
-    const reason = prompt('Enter credit note cancellation reason:');
-    if (reason) {
-      try {
-        await api.cancelInvoice(invoiceId, reason);
-        loadInvoices();
-      } catch (err) {
-        alert(err.message);
-      }
+      alert(err.message);
     }
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h3 className="text-base font-bold text-gray-900">GST Tax Invoices</h3>
-          <p className="text-xs text-gray-500">Intra-State (CGST+SGST 5%) & Inter-State (IGST 5%) billing with stock dispatch</p>
+          <h2 className="text-xl font-extrabold text-[#252824] tracking-tight">Inventory & Stock Ledger</h2>
+          <p className="text-xs text-[#85877F] mt-0.5">Perpetual inventory control: Opening + Receipts - Issues - Dispatches ± Adjustments = Closing</p>
         </div>
-        {approvedOrders.length > 0 && (
+        <div className="flex items-center gap-2">
+          <div className="flex items-center bg-white border border-[#E9E8E1] rounded-xl p-1 gap-1">
+            <button
+              onClick={() => setActiveSubTab('summary')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                activeSubTab === 'summary' ? 'bg-[#252824] text-white shadow-xs' : 'text-[#85877F] hover:text-[#252824]'
+              }`}
+            >
+              Stock Balances
+            </button>
+            <button
+              onClick={() => setActiveSubTab('ledger')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                activeSubTab === 'ledger' ? 'bg-[#252824] text-white shadow-xs' : 'text-[#85877F] hover:text-[#252824]'
+              }`}
+            >
+              Audit Ledger
+            </button>
+          </div>
           <button
-            onClick={() => setShowCreateModal(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-teal-700 text-white hover:bg-teal-800 shadow-sm"
+            onClick={() => setShowAdjustModal(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-[#E9E8E1] text-xs font-semibold text-[#252824] hover:bg-[#F4F2EC] shadow-xs"
           >
-            <Plus className="w-4 h-4" />
-            Raise GST Invoice ({approvedOrders.length} Ready)
+            <Sliders className="w-3.5 h-3.5" />
+            Stock Adjustment
           </button>
-        )}
-      </div>
-
-      {/* Invoice Table */}
-      <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-gray-50 text-gray-600 font-semibold border-b border-gray-200">
-              <tr>
-                <th className="px-4 py-3">Invoice No</th>
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3">Customer</th>
-                <th className="px-4 py-3">Place of Supply</th>
-                <th className="px-4 py-3 text-right">Taxable</th>
-                <th className="px-4 py-3 text-right">GST Tax</th>
-                <th className="px-4 py-3 text-right">Invoice Total</th>
-                <th className="px-4 py-3 text-right">Outstanding</th>
-                <th className="px-4 py-3 text-center">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {invoices.length === 0 ? (
-                <tr>
-                  <td colSpan="10" className="px-4 py-8 text-center text-gray-400">No GST tax invoices issued yet.</td>
-                </tr>
-              ) : (
-                invoices.map(inv => {
-                  const totalTax = inv.cgst_amount_paisa + inv.sgst_amount_paisa + inv.igst_amount_paisa;
-                  return (
-                    <tr key={inv.id} className="hover:bg-gray-50/70">
-                      <td className="px-4 py-3 font-bold text-teal-800">{inv.invoice_number}</td>
-                      <td className="px-4 py-3 text-gray-600">{inv.invoice_date}</td>
-                      <td className="px-4 py-3 font-semibold text-gray-900">
-                        {inv.customer_name}
-                        <span className="block text-[10px] text-gray-400 font-normal">GSTIN: {inv.customer_gstin || 'Unregistered'}</span>
-                      </td>
-                      <td className="px-4 py-3 text-gray-600">
-                        {inv.place_of_supply_state} ({inv.place_of_supply_code})
-                        <span className="block text-[10px] font-semibold text-gray-500">
-                          {inv.is_interstate ? 'IGST (Inter-State)' : 'CGST+SGST (Intra-State)'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right font-medium">{formatINR(inv.taxable_amount_paisa)}</td>
-                      <td className="px-4 py-3 text-right text-gray-600">{formatINR(totalTax)}</td>
-                      <td className="px-4 py-3 text-right font-bold text-gray-900">{formatINR(inv.total_amount_paisa)}</td>
-                      <td className="px-4 py-3 text-right font-bold text-amber-700">{formatINR(inv.outstanding_amount_paisa)}</td>
-                      <td className="px-4 py-3 text-center">
-                        <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${
-                          inv.status === 'DISPATCHED' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
-                          inv.status === 'CANCELLED' ? 'bg-gray-100 text-gray-500 line-through' :
-                          'bg-blue-50 text-blue-700 border border-blue-200'
-                        }`}>
-                          {inv.status}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <a
-                            href={`/api/invoices/${inv.id}/pdf`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="p-1 text-gray-600 hover:text-teal-700 rounded hover:bg-gray-100"
-                            title="Download PDF Invoice"
-                          >
-                            <Download className="w-3.5 h-3.5" />
-                          </a>
-                          {inv.status === 'ISSUED' && ['admin', 'owner'].includes(currentUser?.role) && (
-                            <button
-                              onClick={() => handleDispatch(inv.id)}
-                              className="px-2 py-1 bg-teal-700 text-white rounded font-bold text-[10px] hover:bg-teal-800"
-                            >
-                              Dispatch
-                            </button>
-                          )}
-                          {inv.status !== 'CANCELLED' && ['admin', 'owner'].includes(currentUser?.role) && (
-                            <button
-                              onClick={() => handleCancel(inv.id)}
-                              className="px-1.5 py-1 text-gray-500 hover:text-red-600 text-[10px] font-medium"
-                              title="Cancel with Credit Note"
-                            >
-                              Cancel
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
         </div>
       </div>
 
-      {/* Create Invoice Modal */}
-      {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 border border-gray-200">
-            <div className="flex items-center justify-between mb-4 border-b pb-3">
-              <h4 className="text-sm font-bold text-gray-900">Raise GST Tax Invoice</h4>
-              <button onClick={() => setShowCreateModal(false)} className="text-gray-400 hover:text-gray-600 font-bold text-lg">×</button>
+      {activeSubTab === 'summary' ? (
+        <div className="bg-white rounded-2xl border border-[#E9E8E1] shadow-xs overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#FAF9F5] text-[#85877F] font-semibold text-[11px] uppercase tracking-wider border-b border-[#E9E8E1]">
+                <tr>
+                  <th className="px-5 py-3.5">Code</th>
+                  <th className="px-5 py-3.5">Item Name</th>
+                  <th className="px-5 py-3.5">Category</th>
+                  <th className="px-5 py-3.5 text-right">Opening</th>
+                  <th className="px-5 py-3.5 text-right">Receipts (+)</th>
+                  <th className="px-5 py-3.5 text-right">Issues/Dispatches (-)</th>
+                  <th className="px-5 py-3.5 text-right">Closing Stock</th>
+                  <th className="px-5 py-3.5 text-right">Valuation Rate</th>
+                  <th className="px-5 py-3.5 text-right">Total Value</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E9E8E1]">
+                {summary.map(item => (
+                  <tr key={item.id} className="hover:bg-[#FBFBF9] transition-colors">
+                    <td className="px-5 py-3.5 font-mono text-[#85877F]">{item.code}</td>
+                    <td className="px-5 py-3.5 font-bold text-[#252824]">{item.name}</td>
+                    <td className="px-5 py-3.5">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#FAF9F5] text-[#85877F] border border-[#E9E8E1]">
+                        {item.category.replace('_', ' ')}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3.5 text-right text-[#85877F]">{item.openingStock} {item.uom}</td>
+                    <td className="px-5 py-3.5 text-right text-[#3D5338] font-medium">+{item.receipts}</td>
+                    <td className="px-5 py-3.5 text-right text-[#8A3222] font-medium">-{item.issues}</td>
+                    <td className="px-5 py-3.5 text-right font-extrabold text-[#252824]">
+                      {item.closingStock} <span className="text-[10px] font-normal text-[#85877F]">{item.uom}</span>
+                    </td>
+                    <td className="px-5 py-3.5 text-right text-[#85877F]">{formatINR(item.unitCostPaisa)}</td>
+                    <td className="px-5 py-3.5 text-right font-extrabold text-[#252824]">{formatINR(item.totalValuationPaisa)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <div className="bg-white rounded-2xl border border-[#E9E8E1] shadow-xs overflow-hidden">
+          <div className="p-4 border-b border-[#E9E8E1] bg-[#FAF9F5] flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-[#252824]">Filter by Item:</span>
+              <select
+                value={selectedItemId}
+                onChange={e => setSelectedItemId(e.target.value)}
+                className="px-3 py-1.5 rounded-xl border border-[#E9E8E1] bg-white text-xs text-[#252824] outline-none"
+              >
+                <option value="">All Inventory Items</option>
+                {items.map(i => (
+                  <option key={i.id} value={i.id}>{i.name} ({i.code})</option>
+                ))}
+              </select>
+            </div>
+            <span className="text-[11px] text-[#85877F] font-mono">{ledger.length} chronological ledger entries</span>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#FAF9F5] text-[#85877F] font-semibold text-[11px] uppercase tracking-wider border-b border-[#E9E8E1]">
+                <tr>
+                  <th className="px-5 py-3.5">Timestamp</th>
+                  <th className="px-5 py-3.5">Item</th>
+                  <th className="px-5 py-3.5">Movement Type</th>
+                  <th className="px-5 py-3.5 text-right">Quantity</th>
+                  <th className="px-5 py-3.5 text-right">Balance After</th>
+                  <th className="px-5 py-3.5">Source Doc</th>
+                  <th className="px-5 py-3.5">Notes</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E9E8E1]">
+                {ledger.map(row => (
+                  <tr key={row.id} className="hover:bg-[#FBFBF9] transition-colors">
+                    <td className="px-5 py-3.5 text-[#85877F] whitespace-nowrap">{row.timestamp}</td>
+                    <td className="px-5 py-3.5 font-bold text-[#252824]">{row.item_name}</td>
+                    <td className="px-5 py-3.5">
+                      <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        row.qty_change > 0 ? 'bg-[#EBF1E8] text-[#3D5338]' : 'bg-[#FDF0ED] text-[#8A3222]'
+                      }`}>
+                        {row.movement_type}
+                      </span>
+                    </td>
+                    <td className={`px-5 py-3.5 text-right font-extrabold ${row.qty_change > 0 ? 'text-[#3D5338]' : 'text-[#8A3222]'}`}>
+                      {row.qty_change > 0 ? `+${row.qty_change}` : row.qty_change} {row.uom}
+                    </td>
+                    <td className="px-5 py-3.5 text-right font-bold text-[#252824]">{row.balance_after} {row.uom}</td>
+                    <td className="px-5 py-3.5 font-mono text-[11px] text-[#85877F]">{row.source_doc_type} #{row.source_doc_id || '-'}</td>
+                    <td className="px-5 py-3.5 text-[#85877F] max-w-xs truncate">{row.notes}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {showAdjustModal && (
+        <div className="fixed inset-0 z-50 bg-[#252824]/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-[#E9E8E1]">
+            <div className="flex items-center justify-between pb-3.5 border-b border-[#E9E8E1] mb-4">
+              <h4 className="text-sm font-bold text-[#252824]">Physical Inventory Adjustment</h4>
+              <button onClick={() => setShowAdjustModal(false)} className="text-[#85877F] hover:text-[#252824] text-lg font-bold">×</button>
             </div>
 
-            {errorMsg && (
-              <div className="mb-4 p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700 font-medium">
-                {errorMsg}
-              </div>
-            )}
-
-            <form onSubmit={handleCreateInvoice} className="space-y-4 text-xs">
+            <form onSubmit={handleAdjustStock} className="space-y-4 text-xs">
               <div>
-                <label className="block font-semibold text-gray-700 mb-1">Select Approved Order</label>
+                <label className="block font-semibold text-[#252824] mb-1.5">Select Item</label>
                 <select
-                  value={selectedOrderId}
-                  onChange={e => setSelectedOrderId(e.target.value)}
-                  className="w-full px-3 py-2 border rounded-lg bg-gray-50 focus:bg-white text-xs border-gray-300 focus:border-teal-600 outline-none"
+                  value={selectedItemId}
+                  onChange={e => setSelectedItemId(e.target.value)}
+                  className="w-full px-3.5 py-2.5 border rounded-xl bg-[#FAF9F5] text-xs border-[#E9E8E1] text-[#252824] focus:bg-white outline-none"
+                  required
                 >
-                  {approvedOrders.map(o => (
-                    <option key={o.id} value={o.id}>
-                      {o.order_number} - {o.customer_name} ({o.total_packets} pkts, {formatINR(o.subtotal_paisa)})
-                    </option>
+                  <option value="">Select Item to Reconcile</option>
+                  {items.map(i => (
+                    <option key={i.id} value={i.id}>{i.name} (Current: {i.current_stock} {i.uom})</option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label className="block font-semibold text-gray-700 mb-1">Invoice Date</label>
+                <label className="block font-semibold text-[#252824] mb-1.5">Actual Physical Count (Target Qty)</label>
                 <input
-                  type="date"
-                  value={invoiceDate}
-                  onChange={e => setInvoiceDate(e.target.value)}
-                  className="w-full px-3 py-2 border rounded-lg bg-white text-xs border-gray-300 focus:border-teal-600 outline-none"
+                  type="number"
+                  step="0.1"
+                  placeholder="e.g. 120"
+                  value={adjustTargetQty}
+                  onChange={e => setAdjustTargetQty(e.target.value)}
+                  className="w-full px-3.5 py-2.5 border rounded-xl bg-[#FAF9F5] text-xs border-[#E9E8E1] text-[#252824] focus:bg-white outline-none"
                   required
                 />
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-2 border-t">
+              <div>
+                <label className="block font-semibold text-[#252824] mb-1.5">Audit Reason / Justification</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Stock audit variance reconciliation"
+                  value={adjustReason}
+                  onChange={e => setAdjustReason(e.target.value)}
+                  className="w-full px-3.5 py-2.5 border rounded-xl bg-[#FAF9F5] text-xs border-[#E9E8E1] text-[#252824] focus:bg-white outline-none"
+                />
+              </div>
+
+              <div className="pt-2 flex justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowCreateModal(false)}
-                  className="px-4 py-2 border rounded-lg font-medium text-gray-600 hover:bg-gray-100"
+                  onClick={() => setShowAdjustModal(false)}
+                  className="px-4 py-2.5 text-xs font-medium rounded-xl border border-[#E9E8E1] text-[#85877F] hover:bg-[#F4F2EC]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-teal-700 text-white font-bold rounded-lg hover:bg-teal-800"
+                  className="px-4 py-2.5 text-xs font-semibold rounded-xl bg-[#252824] text-white hover:bg-[#383C36] shadow-xs"
                 >
-                  Generate Tax Invoice
+                  Post Adjustment
                 </button>
               </div>
             </form>
@@ -898,7 +1187,7 @@ function InvoicesView({ currentUser }) {
 }
 
 // ==========================================
-// 4. PRODUCTION RUNS VIEW
+// 4. PRODUCTION RUNS & BATCHING VIEW
 // ==========================================
 function ProductionView({ currentUser }) {
   const [runs, setRuns] = useState([]);
@@ -981,90 +1270,80 @@ function ProductionView({ currentUser }) {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h3 className="text-base font-bold text-gray-900">Production Runs & Floor Log</h3>
-          <p className="text-xs text-gray-500">Planned vs Actual consumption, yield variance flags (&gt; 3%), and real-time inventory adjustments</p>
+          <h2 className="text-xl font-extrabold text-[#252824] tracking-tight">Production Runs & Batching</h2>
+          <p className="text-xs text-[#85877F] mt-0.5">Floor logging, consumption reconciliation, yield variance tracking, and direct overhead allocation</p>
         </div>
         <button
           onClick={() => setShowRunModal(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-teal-700 text-white hover:bg-teal-800 shadow-sm"
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#252824] text-white hover:bg-[#383C36] font-semibold text-xs shadow-xs transition-all"
         >
           <Plus className="w-4 h-4" />
-          Log Production Run
+          Log Production Batch
         </button>
       </div>
 
-      {/* Production Run Listing */}
-      <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl border border-[#E9E8E1] shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-gray-50 text-gray-600 font-semibold border-b border-gray-200">
+            <thead className="bg-[#FAF9F5] text-[#85877F] font-semibold text-[11px] uppercase tracking-wider border-b border-[#E9E8E1]">
               <tr>
-                <th className="px-4 py-3">Run No</th>
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3">Product (BOM)</th>
-                <th className="px-4 py-3 text-right">Expected</th>
-                <th className="px-4 py-3 text-right">Actual Output</th>
-                <th className="px-4 py-3 text-center">Yield Variance</th>
-                <th className="px-4 py-3 text-right">Total Cost</th>
-                <th className="px-4 py-3 text-right">Cost / Packet</th>
-                <th className="px-4 py-3 text-center">Status</th>
+                <th className="px-5 py-3.5">Run Number</th>
+                <th className="px-5 py-3.5">Batch Date</th>
+                <th className="px-5 py-3.5">Product</th>
+                <th className="px-5 py-3.5 text-right">Expected</th>
+                <th className="px-5 py-3.5 text-right">Good Output</th>
+                <th className="px-5 py-3.5 text-center">Yield Variance</th>
+                <th className="px-5 py-3.5 text-right">Total Batch Cost</th>
+                <th className="px-5 py-3.5 text-right">Cost / Pkt</th>
+                <th className="px-5 py-3.5 text-center">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
-              {runs.length === 0 ? (
-                <tr>
-                  <td colSpan="9" className="px-4 py-8 text-center text-gray-400">No production runs recorded yet.</td>
+            <tbody className="divide-y divide-[#E9E8E1]">
+              {runs.map(r => (
+                <tr key={r.id} className="hover:bg-[#FBFBF9] transition-colors">
+                  <td className="px-5 py-3.5 font-bold text-[#252824]">{r.run_number}</td>
+                  <td className="px-5 py-3.5 text-[#85877F]">{r.run_date}</td>
+                  <td className="px-5 py-3.5 font-bold text-[#252824]">{r.product_name}</td>
+                  <td className="px-5 py-3.5 text-right text-[#85877F]">{r.expected_output_packets} pkts</td>
+                  <td className="px-5 py-3.5 text-right font-extrabold text-[#252824]">{r.actual_good_packets} pkts</td>
+                  <td className="px-5 py-3.5 text-center">
+                    <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                      r.yield_variance_flagged ? 'bg-[#FAF2DF] text-[#785918] border border-[#EADBB8]' : 'bg-[#EBF1E8] text-[#3D5338] border border-[#D5E1D1]'
+                    }`}>
+                      {r.yield_variance_pct > 0 ? `+${r.yield_variance_pct}%` : `${r.yield_variance_pct}%`}
+                      {r.yield_variance_flagged ? ' (FLAGGED)' : ''}
+                    </span>
+                  </td>
+                  <td className="px-5 py-3.5 text-right font-bold text-[#252824]">{formatINR(r.total_cost_paisa)}</td>
+                  <td className="px-5 py-3.5 text-right font-extrabold text-[#73856C]">{formatINR(r.cost_per_packet_paisa)}</td>
+                  <td className="px-5 py-3.5 text-center">
+                    <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#EBF1E8] text-[#3D5338]">
+                      {r.status}
+                    </span>
+                  </td>
                 </tr>
-              ) : (
-                runs.map(r => (
-                  <tr key={r.id} className="hover:bg-gray-50/70">
-                    <td className="px-4 py-3 font-bold text-teal-800">{r.run_number}</td>
-                    <td className="px-4 py-3 text-gray-600">{r.run_date}</td>
-                    <td className="px-4 py-3 font-semibold text-gray-900">
-                      {r.product_name}
-                      <span className="block text-[10px] text-gray-400 font-normal">{r.bom_code}</span>
-                    </td>
-                    <td className="px-4 py-3 text-right text-gray-600">{r.expected_output_packets} pkts</td>
-                    <td className="px-4 py-3 text-right font-bold text-gray-900">{r.actual_good_packets} pkts</td>
-                    <td className="px-4 py-3 text-center">
-                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold ${
-                        r.yield_variance_flagged
-                          ? 'bg-amber-50 text-amber-800 border border-amber-300'
-                          : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                      }`}>
-                        {r.yield_variance_flagged && <AlertTriangle className="w-3 h-3 text-amber-600" />}
-                        {r.yield_variance_pct}%
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right font-medium">{formatINR(r.total_cost_paisa)}</td>
-                    <td className="px-4 py-3 text-right font-bold text-teal-800">{formatINR(r.cost_per_packet_paisa)}</td>
-                    <td className="px-4 py-3 text-center">
-                      <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                        {r.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))
-              )}
+              ))}
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* Production Run Modal */}
       {showRunModal && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-xl w-full p-6 border border-gray-200 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-4 border-b pb-3">
-              <h4 className="text-sm font-bold text-gray-900">Log Daily Production Run</h4>
-              <button onClick={() => setShowRunModal(false)} className="text-gray-400 hover:text-gray-600 font-bold text-lg">×</button>
+        <div className="fixed inset-0 z-50 bg-[#252824]/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl max-w-xl w-full p-6 border border-[#E9E8E1] max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3.5 border-b border-[#E9E8E1] mb-4">
+              <div>
+                <h4 className="text-sm font-bold text-[#252824]">Log Production Batch Run</h4>
+                <p className="text-[11px] text-[#85877F]">Record actual consumption, damaged packaging, and batch yield</p>
+              </div>
+              <button onClick={() => setShowRunModal(false)} className="text-[#85877F] hover:text-[#252824] text-lg font-bold">×</button>
             </div>
 
             {runError && (
-              <div className="mb-4 p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700 font-medium">
+              <div className="mb-4 p-3 rounded-xl bg-[#FDF0ED] border border-[#F5CEC5] text-xs text-[#8A3222] font-medium">
                 {runError}
               </div>
             )}
@@ -1072,11 +1351,11 @@ function ProductionView({ currentUser }) {
             <form onSubmit={handleCreateRun} className="space-y-4 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-gray-700 mb-1">Select BOM Recipe</label>
+                  <label className="block font-semibold text-[#252824] mb-1">Select BOM Recipe</label>
                   <select
                     value={selectedBomId}
                     onChange={e => setSelectedBomId(e.target.value)}
-                    className="w-full px-3 py-2 border rounded-lg bg-gray-50 text-xs border-gray-300 outline-none"
+                    className="w-full px-3 py-2 border rounded-xl bg-[#FAF9F5] text-xs border-[#E9E8E1] text-[#252824] outline-none"
                   >
                     {boms.map(b => (
                       <option key={b.id} value={b.id}>{b.bom_code} - {b.product_name}</option>
@@ -1084,130 +1363,128 @@ function ProductionView({ currentUser }) {
                   </select>
                 </div>
                 <div>
-                  <label className="block font-semibold text-gray-700 mb-1">Run Date</label>
+                  <label className="block font-semibold text-[#252824] mb-1">Run Date</label>
                   <input
                     type="date"
                     value={runDate}
                     onChange={e => setRunDate(e.target.value)}
-                    className="w-full px-3 py-2 border rounded-lg bg-white text-xs border-gray-300 outline-none"
+                    className="w-full px-3 py-2 border rounded-xl bg-[#FAF9F5] text-xs border-[#E9E8E1] text-[#252824] outline-none"
                     required
                   />
                 </div>
               </div>
 
-              {/* Raw Material Actual Issues */}
-              <div className="p-3 bg-gray-50 border rounded-lg space-y-2">
-                <h5 className="font-bold text-gray-900 uppercase text-[11px] tracking-wide">Raw Material Actual Issues</h5>
+              <div className="p-3.5 rounded-xl bg-[#FAF9F5] border border-[#E9E8E1] space-y-3">
+                <span className="font-bold text-[#252824] block">Raw Material Consumption (Actual Issues)</span>
                 <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] font-medium text-gray-600 mb-1">Flour (Standard: 40 kg)</label>
+                    <label className="block text-[11px] font-medium text-[#85877F] mb-1">Flour (kg)</label>
                     <input
                       type="number"
                       step="0.1"
                       value={flourIssued}
                       onChange={e => setFlourIssued(e.target.value)}
-                      className="w-full px-2.5 py-1.5 border rounded bg-white text-xs"
+                      className="w-full px-3 py-2 border rounded-lg bg-white border-[#E9E8E1] text-xs outline-none"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-gray-600 mb-1">Oil (Standard: 10 L)</label>
+                    <label className="block text-[11px] font-medium text-[#85877F] mb-1">Oil (L)</label>
                     <input
                       type="number"
                       step="0.1"
                       value={oilIssued}
                       onChange={e => setOilIssued(e.target.value)}
-                      className="w-full px-2.5 py-1.5 border rounded bg-white text-xs"
+                      className="w-full px-3 py-2 border rounded-lg bg-white border-[#E9E8E1] text-xs outline-none"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-gray-600 mb-1">Spice Mix (Standard: 1.2 kg)</label>
+                    <label className="block text-[11px] font-medium text-[#85877F] mb-1">Spices (kg)</label>
                     <input
                       type="number"
                       step="0.1"
                       value={spiceIssued}
                       onChange={e => setSpiceIssued(e.target.value)}
-                      className="w-full px-2.5 py-1.5 border rounded bg-white text-xs"
+                      className="w-full px-3 py-2 border rounded-lg bg-white border-[#E9E8E1] text-xs outline-none"
                       required
                     />
                   </div>
                 </div>
               </div>
 
-              {/* Packaging & Output */}
-              <div className="p-3 bg-gray-50 border rounded-lg space-y-2">
-                <h5 className="font-bold text-gray-900 uppercase text-[11px] tracking-wide">Actual Good Output & Packaging Wastage</h5>
+              <div className="p-3.5 rounded-xl bg-[#FAF9F5] border border-[#E9E8E1] space-y-3">
+                <span className="font-bold text-[#252824] block">Packaging & Finished Goods Output</span>
                 <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] font-medium text-gray-600 mb-1">Good Packets Produced</label>
+                    <label className="block text-[11px] font-medium text-[#85877F] mb-1">Actual Good Packets</label>
                     <input
                       type="number"
                       value={actualGoodPackets}
                       onChange={e => setActualGoodPackets(e.target.value)}
-                      className="w-full px-2.5 py-1.5 border rounded bg-white text-xs font-bold text-teal-800"
+                      className="w-full px-3 py-2 border rounded-lg bg-white border-[#E9E8E1] text-xs font-bold text-[#252824] outline-none"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-gray-600 mb-1">Damaged Pouches (Wastage)</label>
+                    <label className="block text-[11px] font-medium text-[#85877F] mb-1">Damaged Pouches</label>
                     <input
                       type="number"
                       value={damagedPouches}
                       onChange={e => setDamagedPouches(e.target.value)}
-                      className="w-full px-2.5 py-1.5 border rounded bg-white text-xs text-amber-700 font-bold"
+                      className="w-full px-3 py-2 border rounded-lg bg-white border-[#E9E8E1] text-xs outline-none"
+                      required
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-gray-600 mb-1">Cartons Used</label>
+                    <label className="block text-[11px] font-medium text-[#85877F] mb-1">Cartons Used</label>
                     <input
                       type="number"
                       value={cartonsUsed}
                       onChange={e => setCartonsUsed(e.target.value)}
-                      className="w-full px-2.5 py-1.5 border rounded bg-white text-xs"
+                      className="w-full px-3 py-2 border rounded-lg bg-white border-[#E9E8E1] text-xs outline-none"
+                      required
                     />
                   </div>
                 </div>
               </div>
 
-              {/* Direct Overheads */}
-              <div className="p-3 bg-gray-50 border rounded-lg space-y-2">
-                <h5 className="font-bold text-gray-900 uppercase text-[11px] tracking-wide">Direct Operating Overheads</h5>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-medium text-gray-600 mb-1">Direct Labour Cost (₹)</label>
-                    <input
-                      type="number"
-                      value={labourCost}
-                      onChange={e => setLabourCost(e.target.value)}
-                      className="w-full px-2.5 py-1.5 border rounded bg-white text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-medium text-gray-600 mb-1">Gas & Power Cost (₹)</label>
-                    <input
-                      type="number"
-                      value={powerCost}
-                      onChange={e => setPowerCost(e.target.value)}
-                      className="w-full px-2.5 py-1.5 border rounded bg-white text-xs"
-                    />
-                  </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-[#252824] mb-1">Direct Labour Cost (₹)</label>
+                  <input
+                    type="number"
+                    value={labourCost}
+                    onChange={e => setLabourCost(e.target.value)}
+                    className="w-full px-3 py-2 border rounded-xl bg-[#FAF9F5] text-xs border-[#E9E8E1] text-[#252824] outline-none"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-[#252824] mb-1">Power / Gas Overhead (₹)</label>
+                  <input
+                    type="number"
+                    value={powerCost}
+                    onChange={e => setPowerCost(e.target.value)}
+                    className="w-full px-3 py-2 border rounded-xl bg-[#FAF9F5] text-xs border-[#E9E8E1] text-[#252824] outline-none"
+                    required
+                  />
                 </div>
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-2 border-t">
+              <div className="pt-2 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowRunModal(false)}
-                  className="px-4 py-2 border rounded-lg font-medium text-gray-600 hover:bg-gray-100"
+                  className="px-4 py-2.5 text-xs font-medium rounded-xl border border-[#E9E8E1] text-[#85877F] hover:bg-[#F4F2EC]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-teal-700 text-white font-bold rounded-lg hover:bg-teal-800"
+                  className="px-4 py-2.5 text-xs font-semibold rounded-xl bg-[#252824] text-white hover:bg-[#383C36] shadow-xs"
                 >
-                  Post Production Run & Deduct Stock
+                  Post Production Batch
                 </button>
               </div>
             </form>
@@ -1229,51 +1506,56 @@ function BOMView() {
   }, []);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
-        <h3 className="text-base font-bold text-gray-900">Bill of Materials (BOM Master)</h3>
-        <p className="text-xs text-gray-500">Standard batch recipe specification and ingredient requirements</p>
+        <h2 className="text-xl font-extrabold text-[#252824] tracking-tight">Bill of Materials (BOM Master)</h2>
+        <p className="text-xs text-[#85877F] mt-0.5">Master recipe specifications, standard raw material consumption ratios, and target packaging yields</p>
       </div>
 
       <div className="grid grid-cols-1 gap-6">
         {boms.map(b => (
-          <div key={b.id} className="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-gray-100 mb-4 gap-2">
+          <div key={b.id} className="bg-white rounded-2xl border border-[#E9E8E1] shadow-xs p-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-[#E9E8E1] mb-5 gap-3">
               <div>
-                <h4 className="text-sm font-bold text-teal-800">{b.bom_code}</h4>
-                <p className="text-xs font-semibold text-gray-900">{b.product_name} &bull; <span className="text-gray-500">{b.batch_size_desc}</span></p>
+                <span className="text-xs font-mono font-bold text-[#73856C] uppercase tracking-wider">{b.bom_code}</span>
+                <h4 className="text-base font-bold text-[#252824] mt-0.5">{b.product_name}</h4>
+                <p className="text-xs text-[#85877F]">{b.batch_size_desc}</p>
               </div>
-              <div className="text-xs font-medium text-gray-700 bg-teal-50 border border-teal-200 px-3 py-1 rounded-full">
-                Expected Yield: <span className="font-bold text-teal-900">{b.expected_output_packets} Packets</span>
+              <div className="text-xs font-semibold text-[#3D5338] bg-[#EBF1E8] border border-[#D5E1D1] px-3.5 py-1.5 rounded-full">
+                Target Yield: <span className="font-extrabold text-[#252824]">{b.expected_output_packets} Packets</span>
               </div>
             </div>
 
-            <table className="w-full text-left text-xs">
-              <thead className="bg-gray-50 text-gray-600 font-semibold border-b">
-                <tr>
-                  <th className="px-3 py-2">Item Code</th>
-                  <th className="px-3 py-2">Ingredient / Packaging</th>
-                  <th className="px-3 py-2">Category</th>
-                  <th className="px-3 py-2 text-right">Standard Qty</th>
-                  <th className="px-3 py-2">UOM</th>
-                  <th className="px-3 py-2 text-right">Standard Rate</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {b.items?.map(it => (
-                  <tr key={it.id}>
-                    <td className="px-3 py-2 font-mono text-gray-600">{it.item_code}</td>
-                    <td className="px-3 py-2 font-medium text-gray-900">{it.item_name}</td>
-                    <td className="px-3 py-2">
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-gray-100 text-gray-600">{it.category}</span>
-                    </td>
-                    <td className="px-3 py-2 text-right font-bold text-gray-900">{it.standard_qty}</td>
-                    <td className="px-3 py-2 text-gray-500">{it.uom}</td>
-                    <td className="px-3 py-2 text-right text-gray-600">{formatINR(it.unit_cost_paisa)}</td>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#FAF9F5] text-[#85877F] font-semibold text-[11px] uppercase tracking-wider border-b border-[#E9E8E1]">
+                  <tr>
+                    <th className="px-4 py-3">Item Code</th>
+                    <th className="px-4 py-3">Ingredient / Packaging</th>
+                    <th className="px-4 py-3">Category</th>
+                    <th className="px-4 py-3 text-right">Standard Qty</th>
+                    <th className="px-4 py-3">UOM</th>
+                    <th className="px-4 py-3 text-right">Standard Rate</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-[#E9E8E1]">
+                  {b.items?.map(it => (
+                    <tr key={it.id} className="hover:bg-[#FBFBF9] transition-colors">
+                      <td className="px-4 py-3 font-mono text-[#85877F]">{it.item_code}</td>
+                      <td className="px-4 py-3 font-bold text-[#252824]">{it.item_name}</td>
+                      <td className="px-4 py-3">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#FAF9F5] text-[#85877F] border border-[#E9E8E1]">
+                          {it.category.replace('_', ' ')}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right font-extrabold text-[#252824]">{it.standard_qty}</td>
+                      <td className="px-4 py-3 text-[#85877F]">{it.uom}</td>
+                      <td className="px-4 py-3 text-right text-[#85877F]">{formatINR(it.unit_cost_paisa)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         ))}
       </div>
@@ -1282,347 +1564,292 @@ function BOMView() {
 }
 
 // ==========================================
-// 6. INVENTORY & STOCK LEDGER VIEW
+// 6. SALES & ORDERS VIEW
 // ==========================================
-function InventoryView() {
-  const [activeSubTab, setActiveSubTab] = useState('summary');
-  const [summary, setSummary] = useState([]);
-  const [ledger, setLedger] = useState([]);
-  const [loading, setLoading] = useState(true);
+function OrdersView({ currentUser }) {
+  const [orders, setOrders] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [showNewOrderModal, setShowNewOrderModal] = useState(false);
+  const [statusFilter, setStatusFilter] = useState('ALL');
+
+  // Form State
+  const [selectedCustomerId, setSelectedCustomerId] = useState('');
+  const [selectedProductId, setSelectedProductId] = useState('');
+  const [orderQty, setOrderQty] = useState('');
+  const [orderNotes, setOrderNotes] = useState('');
+  const [orderError, setOrderError] = useState('');
 
   useEffect(() => {
-    loadInventory();
-  }, [activeSubTab]);
-
-  async function loadInventory() {
-    setLoading(true);
-    try {
-      if (activeSubTab === 'summary') {
-        const sum = await api.getInventorySummary();
-        setSummary(sum);
-      } else {
-        const led = await api.getStockLedger();
-        setLedger(led);
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h3 className="text-base font-bold text-gray-900">Inventory Management & Stock Ledger</h3>
-          <p className="text-xs text-gray-500">Core Equation: Opening + Receipts - Issues - Dispatches ± Adjustments = Closing</p>
-        </div>
-        <div className="flex bg-gray-200 p-0.5 rounded-lg text-xs font-semibold">
-          <button
-            onClick={() => setActiveSubTab('summary')}
-            className={`px-3 py-1.5 rounded-md transition-colors ${activeSubTab === 'summary' ? 'bg-white shadow-sm text-teal-800' : 'text-gray-600'}`}
-          >
-            Stock Summary
-          </button>
-          <button
-            onClick={() => setActiveSubTab('ledger')}
-            className={`px-3 py-1.5 rounded-md transition-colors ${activeSubTab === 'ledger' ? 'bg-white shadow-sm text-teal-800' : 'text-gray-600'}`}
-          >
-            Audit Stock Ledger
-          </button>
-        </div>
-      </div>
-
-      {activeSubTab === 'summary' ? (
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-gray-50 text-gray-600 font-semibold border-b border-gray-200">
-                <tr>
-                  <th className="px-4 py-3">Item Code</th>
-                  <th className="px-4 py-3">Item Name</th>
-                  <th className="px-4 py-3">Category</th>
-                  <th className="px-4 py-3 text-right">Opening</th>
-                  <th className="px-4 py-3 text-right">Receipts</th>
-                  <th className="px-4 py-3 text-right">Issues / Dispatches</th>
-                  <th className="px-4 py-3 text-right">Closing Balance</th>
-                  <th className="px-4 py-3 text-right">Unit Valuation</th>
-                  <th className="px-4 py-3 text-right">Total Valuation</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {summary.map(it => (
-                  <tr key={it.itemId} className="hover:bg-gray-50/70">
-                    <td className="px-4 py-3 font-mono font-medium text-gray-600">{it.code}</td>
-                    <td className="px-4 py-3 font-semibold text-gray-900">{it.name}</td>
-                    <td className="px-4 py-3">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-gray-100 text-gray-700">{it.category}</span>
-                    </td>
-                    <td className="px-4 py-3 text-right text-gray-600">{it.openingStock} {it.uom}</td>
-                    <td className="px-4 py-3 text-right text-emerald-700 font-medium">+{it.totalReceipts} {it.uom}</td>
-                    <td className="px-4 py-3 text-right text-red-700 font-medium">-{it.totalIssues} {it.uom}</td>
-                    <td className="px-4 py-3 text-right font-bold text-gray-900 bg-gray-50/50">{it.closingStock} {it.uom}</td>
-                    <td className="px-4 py-3 text-right text-gray-600">{formatINR(it.unitCostPaisa)}</td>
-                    <td className="px-4 py-3 text-right font-bold text-teal-800">{formatINR(it.totalValuationPaisa)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ) : (
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-gray-50 text-gray-600 font-semibold border-b border-gray-200">
-                <tr>
-                  <th className="px-4 py-3">Timestamp</th>
-                  <th className="px-4 py-3">Item</th>
-                  <th className="px-4 py-3">Movement Type</th>
-                  <th className="px-4 py-3 text-right">Qty Change</th>
-                  <th className="px-4 py-3 text-right">Balance After</th>
-                  <th className="px-4 py-3">Source Document</th>
-                  <th className="px-4 py-3">Notes & Reason</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {ledger.map(entry => (
-                  <tr key={entry.id} className="hover:bg-gray-50/70">
-                    <td className="px-4 py-3 text-gray-500">{entry.timestamp}</td>
-                    <td className="px-4 py-3 font-semibold text-gray-900">{entry.item_name}</td>
-                    <td className="px-4 py-3">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold tracking-wide uppercase bg-gray-100 text-gray-700">
-                        {entry.movement_type}
-                      </span>
-                    </td>
-                    <td className={`px-4 py-3 text-right font-bold ${entry.qty_change > 0 ? 'text-emerald-700' : 'text-red-700'}`}>
-                      {entry.qty_change > 0 ? `+${entry.qty_change}` : entry.qty_change} {entry.uom}
-                    </td>
-                    <td className="px-4 py-3 text-right font-bold text-gray-900 bg-gray-50/50">{entry.balance_after} {entry.uom}</td>
-                    <td className="px-4 py-3 font-mono text-teal-800">{entry.source_doc_type} #{entry.source_doc_id || '-'}</td>
-                    <td className="px-4 py-3 text-gray-600 max-w-xs truncate">{entry.notes}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ==========================================
-// 7. PURCHASES & SUPPLIERS VIEW
-// ==========================================
-function PurchasesView() {
-  const [purchases, setPurchases] = useState([]);
-  const [suppliers, setSuppliers] = useState([]);
-  const [rawItems, setRawItems] = useState([]);
-  const [showModal, setShowModal] = useState(false);
-
-  const [supplierId, setSupplierId] = useState('');
-  const [itemId, setItemId] = useState('');
-  const [qty, setQty] = useState('');
-  const [rateINR, setRateINR] = useState('');
-  const [purchaseError, setPurchaseError] = useState('');
-
-  useEffect(() => {
-    loadPurchases();
+    loadData();
   }, []);
 
-  async function loadPurchases() {
+  async function loadData() {
     try {
-      const [purRes, supRes, itemRes] = await Promise.all([
-        api.getPurchases(),
-        api.getSuppliers(),
-        api.getItems()
+      const [ordRes, custRes, prodRes] = await Promise.all([
+        api.getOrders(),
+        api.getCustomers(),
+        api.getItems('FINISHED_GOOD')
       ]);
-      setPurchases(purRes);
-      setSuppliers(supRes);
-      const raw = itemRes.filter(i => i.category !== 'FINISHED_GOOD');
-      setRawItems(raw);
-      if (supRes.length > 0) setSupplierId(supRes[0].id);
-      if (raw.length > 0) setItemId(raw[0].id);
+      setOrders(ordRes);
+      setCustomers(custRes);
+      setProducts(prodRes);
+      if (custRes.length > 0) setSelectedCustomerId(custRes[0].id);
+      if (prodRes.length > 0) setSelectedProductId(prodRes[0].id);
     } catch (err) {
       console.error(err);
     }
   }
 
-  async function handleCreatePurchase(e) {
+  async function handleCreateOrder(e) {
     e.preventDefault();
-    setPurchaseError('');
-    const supId = Number(supplierId || (suppliers[0]?.id || 0));
-    const matId = Number(itemId || (rawItems[0]?.id || 0));
+    setOrderError('');
+    const custId = Number(selectedCustomerId || (customers[0]?.id || 0));
+    const prodId = Number(selectedProductId || (products[0]?.id || 0));
 
-    if (!supId) {
-      setPurchaseError('Please select a valid supplier');
+    if (!custId) {
+      setOrderError('Please select a valid customer');
       return;
     }
-    if (!matId) {
-      setPurchaseError('Please select a valid material item');
+    if (!prodId) {
+      setOrderError('Please select a valid finished good product');
       return;
     }
-    if (!qty || !rateINR || Number(qty) <= 0 || Number(rateINR) <= 0) {
-      setPurchaseError('Please enter valid quantity and rate');
+    if (!orderQty || Number(orderQty) <= 0) {
+      setOrderError('Quantity must be greater than zero');
       return;
     }
 
     try {
-      const it = rawItems.find(i => Number(i.id) === matId);
-      if (!it) {
-        setPurchaseError('Selected material item not found');
-        return;
-      }
-      await api.createPurchase({
-        supplierId: supId,
+      const prod = products.find(p => Number(p.id) === prodId);
+      await api.createOrder({
+        customerId: custId,
         items: [
-          { itemId: matId, qty: Number(qty), uom: it.uom, unitRatePaisa: Math.round(Number(rateINR) * 100) }
+          { productId: prodId, qtyPackets: Number(orderQty), unitPricePaisa: prod?.selling_price_paisa || 5000 }
         ],
-        notes: 'Inward material receipt'
+        notes: orderNotes
       });
-      setShowModal(false);
-      setQty('');
-      setRateINR('');
-      loadPurchases();
+      setShowNewOrderModal(false);
+      setOrderQty('');
+      setOrderNotes('');
+      loadData();
     } catch (err) {
-      setPurchaseError(err.message);
+      setOrderError(err.message);
     }
   }
 
+  async function handleApprove(orderId) {
+    try {
+      await api.approveOrder(orderId);
+      loadData();
+    } catch (err) {
+      alert(`Approval error: ${err.message}`);
+    }
+  }
+
+  async function handleReject(orderId) {
+    const reason = prompt('Enter rejection reason:');
+    if (reason) {
+      try {
+        await api.rejectOrder(orderId, reason);
+        loadData();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+  }
+
+  const filteredOrders = statusFilter === 'ALL' ? orders : orders.filter(o => o.status === statusFilter);
+
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h3 className="text-base font-bold text-gray-900">Purchase Receipts & Inward Stock</h3>
-          <p className="text-xs text-gray-500">Auto updates stock ledger & recalibrates weighted-average inventory valuation</p>
+          <h2 className="text-xl font-extrabold text-[#252824] tracking-tight">Sales Orders & Field Booking</h2>
+          <p className="text-xs text-[#85877F] mt-0.5">Automated stock availability checks, customer credit limits, and admin approval workflows</p>
         </div>
-        <button
-          onClick={() => setShowModal(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-teal-700 text-white hover:bg-teal-800 shadow-sm"
-        >
-          <Plus className="w-4 h-4" />
-          Record Purchase Receipt
-        </button>
+        <div className="flex items-center gap-2">
+          {/* Status Filter Tabs */}
+          <div className="flex items-center bg-white border border-[#E9E8E1] rounded-xl p-1 gap-1">
+            {['ALL', 'SUBMITTED', 'APPROVED', 'DISPATCHED'].map(st => (
+              <button
+                key={st}
+                onClick={() => setStatusFilter(st)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  statusFilter === st ? 'bg-[#252824] text-white shadow-xs' : 'text-[#85877F] hover:text-[#252824]'
+                }`}
+              >
+                {st}
+              </button>
+            ))}
+          </div>
+
+          <button
+            onClick={() => setShowNewOrderModal(true)}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#252824] text-white hover:bg-[#383C36] font-semibold text-xs shadow-xs transition-all"
+          >
+            <Plus className="w-4 h-4" />
+            Book Sales Order
+          </button>
+        </div>
       </div>
 
-      <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl border border-[#E9E8E1] shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-gray-50 text-gray-600 font-semibold border-b border-gray-200">
+            <thead className="bg-[#FAF9F5] text-[#85877F] font-semibold text-[11px] uppercase tracking-wider border-b border-[#E9E8E1]">
               <tr>
-                <th className="px-4 py-3">PO Number</th>
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3">Supplier</th>
-                <th className="px-4 py-3">Items Received</th>
-                <th className="px-4 py-3 text-right">Total Amount</th>
-                <th className="px-4 py-3 text-center">Status</th>
+                <th className="px-5 py-3.5">Order No</th>
+                <th className="px-5 py-3.5">Date</th>
+                <th className="px-5 py-3.5">Customer</th>
+                <th className="px-5 py-3.5">Salesman</th>
+                <th className="px-5 py-3.5 text-right">Packets</th>
+                <th className="px-5 py-3.5 text-right">Subtotal</th>
+                <th className="px-5 py-3.5 text-center">Stock Check</th>
+                <th className="px-5 py-3.5 text-center">Status</th>
+                <th className="px-5 py-3.5 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
-              {purchases.map(p => (
-                <tr key={p.id} className="hover:bg-gray-50/70">
-                  <td className="px-4 py-3 font-bold text-teal-800">{p.purchase_number}</td>
-                  <td className="px-4 py-3 text-gray-600">{p.purchase_date}</td>
-                  <td className="px-4 py-3 font-medium text-gray-900">{p.supplier_name}</td>
-                  <td className="px-4 py-3 text-gray-700">
-                    {p.items?.map(it => `${it.qty} ${it.uom} ${it.item_name} @ ₹${(it.unit_rate_paisa/100).toFixed(2)}`).join(', ')}
-                  </td>
-                  <td className="px-4 py-3 text-right font-bold text-gray-900">{formatINR(p.total_amount_paisa)}</td>
-                  <td className="px-4 py-3 text-center">
-                    <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                      {p.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
+            <tbody className="divide-y divide-[#E9E8E1]">
+              {filteredOrders.length === 0 ? (
+                <tr><td colSpan="9" className="px-5 py-8 text-center text-[#85877F]">No orders found for selected criteria.</td></tr>
+              ) : (
+                filteredOrders.map(o => (
+                  <tr key={o.id} className="hover:bg-[#FBFBF9] transition-colors">
+                    <td className="px-5 py-3.5 font-bold text-[#252824]">{o.order_number}</td>
+                    <td className="px-5 py-3.5 text-[#85877F]">{o.order_date}</td>
+                    <td className="px-5 py-3.5 font-bold text-[#252824]">
+                      {o.customer_name}
+                      <span className="block text-[10px] text-[#85877F] font-normal">{o.customer_state}</span>
+                    </td>
+                    <td className="px-5 py-3.5 text-[#85877F]">{o.salesman_name}</td>
+                    <td className="px-5 py-3.5 text-right font-medium text-[#85877F]">{o.total_packets} pkts</td>
+                    <td className="px-5 py-3.5 text-right font-extrabold text-[#252824]">{formatINR(o.subtotal_paisa)}</td>
+                    <td className="px-5 py-3.5 text-center">
+                      {o.stock_check_passed ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#EBF1E8] text-[#3D5338] border border-[#D5E1D1]">
+                          <CheckCircle className="w-3 h-3" /> In Stock
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FDF0ED] text-[#8A3222] border border-[#F5CEC5]">
+                          <AlertTriangle className="w-3 h-3" /> Shortage: {o.shortage_packets} pkts
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-5 py-3.5 text-center">
+                      <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                        o.status === 'APPROVED' ? 'bg-[#EAF0F6] text-[#2B4C7E] border border-[#CCDCEE]' :
+                        o.status === 'INVOICED' ? 'bg-[#F4F2EC] text-[#252824] border border-[#E9E8E1]' :
+                        o.status === 'DISPATCHED' ? 'bg-[#EBF1E8] text-[#3D5338] border border-[#D5E1D1]' :
+                        o.status === 'REJECTED' ? 'bg-[#FDF0ED] text-[#8A3222] border border-[#F5CEC5]' :
+                        'bg-[#FAF2DF] text-[#785918] border border-[#EADBB8]'
+                      }`}>
+                        {o.status}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3.5 text-right">
+                      {o.status === 'SUBMITTED' && ['admin', 'owner'].includes(currentUser?.role) && (
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => handleApprove(o.id)}
+                            className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-[#252824] text-white hover:bg-[#383C36] shadow-xs"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            onClick={() => handleReject(o.id)}
+                            className="px-2.5 py-1 text-[11px] font-medium rounded-lg border border-[#E9E8E1] text-[#85877F] hover:bg-[#F4F2EC]"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
       </div>
 
-      {showModal && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 border border-gray-200">
-            <div className="flex items-center justify-between mb-4 border-b pb-3">
-              <h4 className="text-sm font-bold text-gray-900">Record Material Purchase</h4>
-              <button onClick={() => setShowModal(false)} className="text-gray-400 hover:text-gray-600 font-bold text-lg">×</button>
+      {showNewOrderModal && (
+        <div className="fixed inset-0 z-50 bg-[#252824]/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-[#E9E8E1]">
+            <div className="flex items-center justify-between pb-3.5 border-b border-[#E9E8E1] mb-4">
+              <h4 className="text-sm font-bold text-[#252824]">Take Field Sales Order</h4>
+              <button onClick={() => setShowNewOrderModal(false)} className="text-[#85877F] hover:text-[#252824] text-lg font-bold">×</button>
             </div>
 
-            {purchaseError && (
-              <div className="mb-4 p-2.5 bg-red-50 border border-red-200 rounded text-xs text-red-700 font-medium">
-                {purchaseError}
+            {orderError && (
+              <div className="mb-4 p-3 rounded-xl bg-[#FDF0ED] border border-[#F5CEC5] text-xs text-[#8A3222] font-medium">
+                {orderError}
               </div>
             )}
 
-            <form onSubmit={handleCreatePurchase} className="space-y-4 text-xs">
+            <form onSubmit={handleCreateOrder} className="space-y-4 text-xs">
               <div>
-                <label className="block font-semibold text-gray-700 mb-1">Select Supplier</label>
+                <label className="block font-semibold text-[#252824] mb-1.5">Customer (Retailer / Distributor)</label>
                 <select
-                  value={supplierId}
-                  onChange={e => setSupplierId(e.target.value)}
-                  className="w-full px-3 py-2 border rounded-lg bg-gray-50 text-xs border-gray-300 outline-none"
+                  value={selectedCustomerId}
+                  onChange={e => setSelectedCustomerId(e.target.value)}
+                  className="w-full px-3.5 py-2.5 border rounded-xl bg-[#FAF9F5] text-xs border-[#E9E8E1] text-[#252824] focus:bg-white outline-none"
                 >
-                  {suppliers.map(s => (
-                    <option key={s.id} value={s.id}>{s.name} ({s.state})</option>
+                  {customers.map(c => (
+                    <option key={c.id} value={c.id}>{c.name} ({c.state})</option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label className="block font-semibold text-gray-700 mb-1">Material Item</label>
+                <label className="block font-semibold text-[#252824] mb-1.5">Finished Good Product</label>
                 <select
-                  value={itemId}
-                  onChange={e => setItemId(e.target.value)}
-                  className="w-full px-3 py-2 border rounded-lg bg-gray-50 text-xs border-gray-300 outline-none"
+                  value={selectedProductId}
+                  onChange={e => setSelectedProductId(e.target.value)}
+                  className="w-full px-3.5 py-2.5 border rounded-xl bg-[#FAF9F5] text-xs border-[#E9E8E1] text-[#252824] focus:bg-white outline-none"
                 >
-                  {rawItems.map(it => (
-                    <option key={it.id} value={it.id}>{it.name} ({it.uom})</option>
+                  {products.map(p => (
+                    <option key={p.id} value={p.id}>{p.name} &bull; ₹{(p.selling_price_paisa / 100).toFixed(2)}/pkt (Stock: {p.current_stock})</option>
                   ))}
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-gray-700 mb-1">Quantity</label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    placeholder="e.g. 60"
-                    value={qty}
-                    onChange={e => setQty(e.target.value)}
-                    className="w-full px-3 py-2 border rounded-lg bg-white text-xs border-gray-300 outline-none font-bold"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-gray-700 mb-1">Rate per Unit (₹)</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    placeholder="e.g. 45.00"
-                    value={rateINR}
-                    onChange={e => setRateINR(e.target.value)}
-                    className="w-full px-3 py-2 border rounded-lg bg-white text-xs border-gray-300 outline-none font-bold"
-                    required
-                  />
-                </div>
+              <div>
+                <label className="block font-semibold text-[#252824] mb-1.5">Order Quantity (Packets)</label>
+                <input
+                  type="number"
+                  placeholder="e.g. 150"
+                  value={orderQty}
+                  onChange={e => setOrderQty(e.target.value)}
+                  className="w-full px-3.5 py-2.5 border rounded-xl bg-[#FAF9F5] text-xs border-[#E9E8E1] text-[#252824] focus:bg-white outline-none"
+                  required
+                />
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-2 border-t">
+              <div>
+                <label className="block font-semibold text-[#252824] mb-1.5">Order Notes</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Standard retail dispatch order"
+                  value={orderNotes}
+                  onChange={e => setOrderNotes(e.target.value)}
+                  className="w-full px-3.5 py-2.5 border rounded-xl bg-[#FAF9F5] text-xs border-[#E9E8E1] text-[#252824] focus:bg-white outline-none"
+                />
+              </div>
+
+              <div className="pt-2 flex justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
-                  className="px-4 py-2 border rounded-lg font-medium text-gray-600 hover:bg-gray-100"
+                  onClick={() => setShowNewOrderModal(false)}
+                  className="px-4 py-2.5 text-xs font-medium rounded-xl border border-[#E9E8E1] text-[#85877F] hover:bg-[#F4F2EC]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-teal-700 text-white font-bold rounded-lg hover:bg-teal-800"
+                  className="px-4 py-2.5 text-xs font-semibold rounded-xl bg-[#252824] text-white hover:bg-[#383C36] shadow-xs"
                 >
-                  Save & Inward Stock
+                  Submit Order
                 </button>
               </div>
             </form>
@@ -1634,7 +1861,244 @@ function PurchasesView() {
 }
 
 // ==========================================
-// 8. COSTING & MARGINS VIEW
+// 7. GST INVOICES & DISPATCH VIEW
+// ==========================================
+function InvoicesView({ currentUser }) {
+  const [invoices, setInvoices] = useState([]);
+  const [approvedOrders, setApprovedOrders] = useState([]);
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [selectedOrderId, setSelectedOrderId] = useState('');
+  const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().split('T')[0]);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    loadInvoices();
+  }, []);
+
+  async function loadInvoices() {
+    try {
+      const [invRes, ordRes] = await Promise.all([
+        api.getInvoices(),
+        api.getOrders()
+      ]);
+      setInvoices(invRes);
+      const appOrders = ordRes.filter(o => o.status === 'APPROVED');
+      setApprovedOrders(appOrders);
+      if (appOrders.length > 0) setSelectedOrderId(appOrders[0].id);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  async function handleCreateInvoice(e) {
+    e.preventDefault();
+    setErrorMsg('');
+    const ordId = Number(selectedOrderId || (approvedOrders[0]?.id || 0));
+    if (!ordId) {
+      setErrorMsg('Please select an approved order to invoice');
+      return;
+    }
+
+    try {
+      await api.createInvoiceFromOrder({
+        orderId: ordId,
+        invoiceDate
+      });
+      setShowCreateModal(false);
+      loadInvoices();
+    } catch (err) {
+      setErrorMsg(err.message);
+    }
+  }
+
+  async function handleDispatch(invoiceId) {
+    if (confirm('Confirm physical dispatch? Finished goods will be deducted from factory stock ledger.')) {
+      try {
+        await api.dispatchInvoice(invoiceId);
+        loadInvoices();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+  }
+
+  async function handleCancel(invoiceId) {
+    const reason = prompt('Enter credit note cancellation reason:');
+    if (reason) {
+      try {
+        await api.cancelInvoice(invoiceId, reason);
+        loadInvoices();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-extrabold text-[#252824] tracking-tight">GST Tax Invoices & Dispatch</h2>
+          <p className="text-xs text-[#85877F] mt-0.5">Statutory GST tax invoices (CGST/SGST/IGST), finished goods stock dispatch, and credit notes</p>
+        </div>
+        <button
+          onClick={() => setShowCreateModal(true)}
+          disabled={approvedOrders.length === 0}
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#252824] text-white hover:bg-[#383C36] font-semibold text-xs shadow-xs transition-all disabled:opacity-50"
+        >
+          <Plus className="w-4 h-4" />
+          Generate Invoice ({approvedOrders.length} Ready)
+        </button>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-[#E9E8E1] shadow-xs overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-[#FAF9F5] text-[#85877F] font-semibold text-[11px] uppercase tracking-wider border-b border-[#E9E8E1]">
+              <tr>
+                <th className="px-5 py-3.5">Invoice Number</th>
+                <th className="px-5 py-3.5">Date</th>
+                <th className="px-5 py-3.5">Customer & GSTIN</th>
+                <th className="px-5 py-3.5 text-right">Taxable</th>
+                <th className="px-5 py-3.5 text-right">CGST</th>
+                <th className="px-5 py-3.5 text-right">SGST</th>
+                <th className="px-5 py-3.5 text-right">IGST</th>
+                <th className="px-5 py-3.5 text-right">Invoice Total</th>
+                <th className="px-5 py-3.5 text-center">Status</th>
+                <th className="px-5 py-3.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E9E8E1]">
+              {invoices.length === 0 ? (
+                <tr><td colSpan="10" className="px-5 py-8 text-center text-[#85877F]">No invoices raised yet.</td></tr>
+              ) : (
+                invoices.map(inv => (
+                  <tr key={inv.id} className="hover:bg-[#FBFBF9] transition-colors">
+                    <td className="px-5 py-3.5 font-bold text-[#252824]">{inv.invoice_number}</td>
+                    <td className="px-5 py-3.5 text-[#85877F]">{inv.invoice_date}</td>
+                    <td className="px-5 py-3.5">
+                      <span className="font-bold text-[#252824] block">{inv.customer_name}</span>
+                      <span className="text-[10px] text-[#85877F] font-mono">{inv.customer_gstin || 'Unregistered'} &bull; {inv.customer_state}</span>
+                    </td>
+                    <td className="px-5 py-3.5 text-right font-medium text-[#252824]">{formatINR(inv.taxable_amount_paisa)}</td>
+                    <td className="px-5 py-3.5 text-right text-[#85877F]">{formatINR(inv.cgst_amount_paisa)}</td>
+                    <td className="px-5 py-3.5 text-right text-[#85877F]">{formatINR(inv.sgst_amount_paisa)}</td>
+                    <td className="px-5 py-3.5 text-right text-[#85877F]">{formatINR(inv.igst_amount_paisa)}</td>
+                    <td className="px-5 py-3.5 text-right font-extrabold text-[#252824]">{formatINR(inv.total_amount_paisa)}</td>
+                    <td className="px-5 py-3.5 text-center">
+                      <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                        inv.status === 'DISPATCHED' ? 'bg-[#EBF1E8] text-[#3D5338] border border-[#D5E1D1]' :
+                        inv.status === 'CANCELLED' ? 'bg-[#FDF0ED] text-[#8A3222] border border-[#F5CEC5]' :
+                        'bg-[#EAF0F6] text-[#2B4C7E] border border-[#CCDCEE]'
+                      }`}>
+                        {inv.status}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3.5 text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <a
+                          href={`/api/invoices/${inv.id}/pdf`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-2.5 py-1 text-[11px] font-medium rounded-lg border border-[#E9E8E1] text-[#252824] hover:bg-[#F4F2EC] flex items-center gap-1 shadow-xs"
+                        >
+                          <Download className="w-3 h-3" /> PDF
+                        </a>
+                        {inv.status === 'ISSUED' && (
+                          <button
+                            onClick={() => handleDispatch(inv.id)}
+                            className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-[#252824] text-white hover:bg-[#383C36] shadow-xs"
+                          >
+                            Dispatch
+                          </button>
+                        )}
+                        {inv.status !== 'CANCELLED' && (
+                          <button
+                            onClick={() => handleCancel(inv.id)}
+                            className="px-2.5 py-1 text-[11px] font-medium rounded-lg border border-[#E9E8E1] text-[#8A3222] hover:bg-[#FDF0ED]"
+                          >
+                            Credit Note
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {showCreateModal && (
+        <div className="fixed inset-0 z-50 bg-[#252824]/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-[#E9E8E1]">
+            <div className="flex items-center justify-between pb-3.5 border-b border-[#E9E8E1] mb-4">
+              <h4 className="text-sm font-bold text-[#252824]">Generate GST Tax Invoice</h4>
+              <button onClick={() => setShowCreateModal(false)} className="text-[#85877F] hover:text-[#252824] text-lg font-bold">×</button>
+            </div>
+
+            {errorMsg && (
+              <div className="mb-4 p-3 rounded-xl bg-[#FDF0ED] border border-[#F5CEC5] text-xs text-[#8A3222] font-medium">
+                {errorMsg}
+              </div>
+            )}
+
+            <form onSubmit={handleCreateInvoice} className="space-y-4 text-xs">
+              <div>
+                <label className="block font-semibold text-[#252824] mb-1.5">Select Approved Order</label>
+                <select
+                  value={selectedOrderId}
+                  onChange={e => setSelectedOrderId(e.target.value)}
+                  className="w-full px-3.5 py-2.5 border rounded-xl bg-[#FAF9F5] text-xs border-[#E9E8E1] text-[#252824] focus:bg-white outline-none"
+                  required
+                >
+                  {approvedOrders.map(o => (
+                    <option key={o.id} value={o.id}>{o.order_number} - {o.customer_name} ({o.total_packets} pkts &bull; {formatINR(o.subtotal_paisa)})</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-[#252824] mb-1.5">Invoice Date</label>
+                <input
+                  type="date"
+                  value={invoiceDate}
+                  onChange={e => setInvoiceDate(e.target.value)}
+                  className="w-full px-3.5 py-2.5 border rounded-xl bg-[#FAF9F5] text-xs border-[#E9E8E1] text-[#252824] focus:bg-white outline-none"
+                  required
+                />
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-[#FAF9F5] border border-[#E9E8E1] text-[11px] text-[#85877F]">
+                Tax calculation: Intra-state Tamil Nadu supplies apply CGST 2.5% + SGST 2.5%. Inter-state supplies apply IGST 5.0%.
+              </div>
+
+              <div className="pt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCreateModal(false)}
+                  className="px-4 py-2.5 text-xs font-medium rounded-xl border border-[#E9E8E1] text-[#85877F] hover:bg-[#F4F2EC]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2.5 text-xs font-semibold rounded-xl bg-[#252824] text-white hover:bg-[#383C36] shadow-xs"
+                >
+                  Issue Tax Invoice
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ==========================================
+// 8. PRODUCTION COSTING & MARGINS VIEW
 // ==========================================
 function CostingView() {
   const [costing, setCosting] = useState([]);
@@ -1644,87 +2108,88 @@ function CostingView() {
   }, []);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
-        <h3 className="text-base font-bold text-gray-900">Production Costing & Profit Margins</h3>
-        <p className="text-xs text-gray-500">Weighted-average raw material valuation with direct overhead allocation (Labour & Gas/Power)</p>
+        <h2 className="text-xl font-extrabold text-[#252824] tracking-tight">Production Costing & Profit Margins</h2>
+        <p className="text-xs text-[#85877F] mt-0.5">Weighted-average raw material valuation with direct overhead allocation (Labour & Power/Gas)</p>
       </div>
 
       <div className="space-y-6">
         {costing.map(c => (
-          <div key={c.runId} className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-gray-100 gap-3">
+          <div key={c.runId} className="bg-white rounded-2xl border border-[#E9E8E1] shadow-xs p-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-[#E9E8E1] gap-4">
               <div>
-                <span className="font-bold text-teal-800 text-sm">{c.runNumber}</span>
-                <h4 className="text-base font-bold text-gray-900 mt-0.5">{c.productName}</h4>
-                <p className="text-xs text-gray-500">{c.runDate} &bull; {c.batchSizeDesc} &bull; Output: {c.actualGoodPackets} good packets</p>
+                <span className="font-mono text-xs font-bold text-[#73856C]">{c.runNumber}</span>
+                <h4 className="text-base font-bold text-[#252824] mt-0.5">{c.productName}</h4>
+                <p className="text-xs text-[#85877F]">{c.runDate} &bull; Output: <span className="font-bold text-[#252824]">{c.actualGoodPackets} good packets</span></p>
               </div>
-              <div className="flex items-center gap-4 bg-gray-50 p-3 rounded-lg border border-gray-200">
+
+              <div className="flex items-center gap-4 bg-[#FAF9F5] p-3 rounded-xl border border-[#E9E8E1]">
                 <div>
-                  <div className="text-[10px] uppercase font-bold text-gray-500">Cost / Packet</div>
-                  <div className="text-lg font-bold text-teal-800">{formatINR(c.costPerPacketPaisa)}</div>
+                  <div className="text-[10px] uppercase font-bold text-[#85877F]">Batch Unit Cost</div>
+                  <div className="text-base font-extrabold text-[#252824]">{formatINR(c.costPerPacketPaisa)}</div>
                 </div>
-                <div className="border-l border-gray-300 pl-4">
-                  <div className="text-[10px] uppercase font-bold text-gray-500">Selling Price</div>
-                  <div className="text-lg font-bold text-gray-900">{formatINR(c.sellingPricePaisa)}</div>
+                <div className="border-l border-[#E9E8E1] pl-4">
+                  <div className="text-[10px] uppercase font-bold text-[#85877F]">Selling Price</div>
+                  <div className="text-base font-extrabold text-[#252824]">{formatINR(c.sellingPricePaisa)}</div>
                 </div>
-                <div className="border-l border-gray-300 pl-4">
-                  <div className="text-[10px] uppercase font-bold text-gray-500">Gross Margin</div>
-                  <div className="text-lg font-bold text-emerald-700">{c.profitMarginPct}%</div>
+                <div className="border-l border-[#E9E8E1] pl-4">
+                  <div className="text-[10px] uppercase font-bold text-[#85877F]">Gross Margin</div>
+                  <div className="text-base font-extrabold text-[#3D5338]">{c.profitMarginPct}%</div>
                 </div>
               </div>
             </div>
 
-            {/* Cost Breakdown Grid */}
+            {/* Cost Breakdown Cards */}
             <div className="mt-5 grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
-              <div className="p-3 bg-gray-50 rounded border">
-                <span className="text-gray-500 block">Raw Materials:</span>
-                <span className="font-bold text-gray-900 text-sm mt-0.5 block">{formatINR(c.rawMaterialCostPaisa)}</span>
+              <div className="p-3.5 bg-[#FAF9F5] rounded-xl border border-[#E9E8E1]">
+                <span className="text-[#85877F] block">Raw Materials:</span>
+                <span className="font-bold text-[#252824] text-sm mt-0.5 block">{formatINR(c.rawMaterialCostPaisa)}</span>
               </div>
-              <div className="p-3 bg-gray-50 rounded border">
-                <span className="text-gray-500 block">Packaging & Scrap:</span>
-                <span className="font-bold text-gray-900 text-sm mt-0.5 block">{formatINR(c.packagingCostPaisa)}</span>
+              <div className="p-3.5 bg-[#FAF9F5] rounded-xl border border-[#E9E8E1]">
+                <span className="text-[#85877F] block">Packaging & Scrap:</span>
+                <span className="font-bold text-[#252824] text-sm mt-0.5 block">{formatINR(c.packagingCostPaisa)}</span>
               </div>
-              <div className="p-3 bg-gray-50 rounded border">
-                <span className="text-gray-500 block">Direct Labour:</span>
-                <span className="font-bold text-gray-900 text-sm mt-0.5 block">{formatINR(c.labourCostPaisa)}</span>
+              <div className="p-3.5 bg-[#FAF9F5] rounded-xl border border-[#E9E8E1]">
+                <span className="text-[#85877F] block">Direct Labour:</span>
+                <span className="font-bold text-[#252824] text-sm mt-0.5 block">{formatINR(c.labourCostPaisa)}</span>
               </div>
-              <div className="p-3 bg-gray-50 rounded border">
-                <span className="text-gray-500 block">Gas & Power:</span>
-                <span className="font-bold text-gray-900 text-sm mt-0.5 block">{formatINR(c.powerCostPaisa)}</span>
+              <div className="p-3.5 bg-[#FAF9F5] rounded-xl border border-[#E9E8E1]">
+                <span className="text-[#85877F] block">Gas & Power:</span>
+                <span className="font-bold text-[#252824] text-sm mt-0.5 block">{formatINR(c.powerCostPaisa)}</span>
               </div>
-              <div className="p-3 bg-teal-50 border border-teal-200 rounded">
-                <span className="text-teal-800 font-semibold block">Total Batch Cost:</span>
-                <span className="font-bold text-teal-900 text-sm mt-0.5 block">{formatINR(c.totalProductionCostPaisa)}</span>
+              <div className="p-3.5 bg-[#EBF1E8] border border-[#D5E1D1] rounded-xl">
+                <span className="text-[#3D5338] font-semibold block">Total Batch Cost:</span>
+                <span className="font-extrabold text-[#252824] text-sm mt-0.5 block">{formatINR(c.totalProductionCostPaisa)}</span>
               </div>
             </div>
 
-            {/* Line Item Breakdown */}
+            {/* Itemized Table */}
             <div className="mt-5">
-              <h5 className="text-xs font-bold text-gray-900 mb-2">Itemized Consumption & Cost Distribution</h5>
+              <h5 className="text-xs font-bold text-[#252824] mb-2.5">Itemized Ingredient Consumption & Valuation</h5>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-gray-50 text-gray-600 font-semibold border-b">
+                  <thead className="bg-[#FAF9F5] text-[#85877F] font-semibold text-[11px] uppercase tracking-wider border-b border-[#E9E8E1]">
                     <tr>
-                      <th className="px-3 py-2">Item</th>
-                      <th className="px-3 py-2">Category</th>
-                      <th className="px-3 py-2 text-right">Consumed Qty</th>
-                      <th className="px-3 py-2 text-right">Valuation Rate</th>
-                      <th className="px-3 py-2 text-right">Line Total</th>
-                      <th className="px-3 py-2 text-center">Variance</th>
+                      <th className="px-4 py-2.5">Item</th>
+                      <th className="px-4 py-2.5">Category</th>
+                      <th className="px-4 py-2.5 text-right">Consumed Qty</th>
+                      <th className="px-4 py-2.5 text-right">Valuation Rate</th>
+                      <th className="px-4 py-2.5 text-right">Line Total</th>
+                      <th className="px-4 py-2.5 text-center">Variance</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100">
+                  <tbody className="divide-y divide-[#E9E8E1]">
                     {c.items?.map(it => (
-                      <tr key={it.itemId}>
-                        <td className="px-3 py-2 font-medium text-gray-900">{it.itemName}</td>
-                        <td className="px-3 py-2 text-gray-500">{it.category}</td>
-                        <td className="px-3 py-2 text-right font-medium">{it.actualQty + (it.damagedQty || 0)} {it.uom}</td>
-                        <td className="px-3 py-2 text-right text-gray-600">{formatINR(it.unitCostPaisa)}</td>
-                        <td className="px-3 py-2 text-right font-bold text-gray-900">{formatINR(it.totalCostPaisa)}</td>
-                        <td className="px-3 py-2 text-center">
-                          <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                            it.varianceFlagged ? 'bg-amber-100 text-amber-800' : 'text-gray-500'
+                      <tr key={it.itemId} className="hover:bg-[#FBFBF9] transition-colors">
+                        <td className="px-4 py-2.5 font-bold text-[#252824]">{it.itemName}</td>
+                        <td className="px-4 py-2.5 text-[#85877F]">{it.category.replace('_', ' ')}</td>
+                        <td className="px-4 py-2.5 text-right font-medium">{it.actualQty + (it.damagedQty || 0)} {it.uom}</td>
+                        <td className="px-4 py-2.5 text-right text-[#85877F]">{formatINR(it.unitCostPaisa)}</td>
+                        <td className="px-4 py-2.5 text-right font-extrabold text-[#252824]">{formatINR(it.totalCostPaisa)}</td>
+                        <td className="px-4 py-2.5 text-center">
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            it.varianceFlagged ? 'bg-[#FAF2DF] text-[#785918]' : 'text-[#85877F]'
                           }`}>
                             {it.variancePct > 0 ? `+${it.variancePct}` : it.variancePct}%
                           </span>
@@ -1743,7 +2208,7 @@ function CostingView() {
 }
 
 // ==========================================
-// 9. PAYMENTS & RECEIVABLES VIEW
+// 9. PAYMENTS & RECEIVABLES AGEING VIEW
 // ==========================================
 function PaymentsView() {
   const [payments, setPayments] = useState([]);
@@ -1807,49 +2272,49 @@ function PaymentsView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h3 className="text-base font-bold text-gray-900">Payments & Receivables Ageing</h3>
-          <p className="text-xs text-gray-500">Customer payment collections, FIFO invoice allocation and aging schedule</p>
+          <h2 className="text-xl font-extrabold text-[#252824] tracking-tight">Payments & Receivables Ledger</h2>
+          <p className="text-xs text-[#85877F] mt-0.5">Automated FIFO invoice payment allocation and accounts receivable ageing breakdown</p>
         </div>
         <button
           onClick={() => setShowModal(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-teal-700 text-white hover:bg-teal-800 shadow-sm"
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#252824] text-white hover:bg-[#383C36] font-semibold text-xs shadow-xs transition-all"
         >
           <Plus className="w-4 h-4" />
-          Record Collection (Payment)
+          Record Customer Payment
         </button>
       </div>
 
-      {/* Receivables Ageing Schedule */}
-      <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
-        <h4 className="text-sm font-bold text-gray-900 mb-3">Customer Receivables Ageing Matrix</h4>
+      {/* Ageing Summary Cards */}
+      <div className="bg-white rounded-2xl border border-[#E9E8E1] shadow-xs p-6">
+        <h3 className="text-sm font-bold text-[#252824] mb-3">Receivables Ageing Ledger</h3>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-gray-50 text-gray-600 font-semibold border-b">
+            <thead className="bg-[#FAF9F5] text-[#85877F] font-semibold text-[11px] uppercase tracking-wider border-b border-[#E9E8E1]">
               <tr>
-                <th className="px-4 py-2.5">Customer Name</th>
-                <th className="px-4 py-2.5 text-right">0 - 30 Days</th>
-                <th className="px-4 py-2.5 text-right">31 - 60 Days</th>
-                <th className="px-4 py-2.5 text-right">61 - 90 Days</th>
-                <th className="px-4 py-2.5 text-right">&gt; 90 Days</th>
-                <th className="px-4 py-2.5 text-right font-bold">Total Dues</th>
+                <th className="px-5 py-3">Customer</th>
+                <th className="px-5 py-3">State</th>
+                <th className="px-5 py-3 text-right">0 - 30 Days</th>
+                <th className="px-5 py-3 text-right">31 - 60 Days</th>
+                <th className="px-5 py-3 text-right">61 - 90 Days</th>
+                <th className="px-5 py-3 text-right">&gt; 90 Days</th>
+                <th className="px-5 py-3 text-right">Total Outstanding</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-[#E9E8E1]">
               {ageing.length === 0 ? (
-                <tr>
-                  <td colSpan="6" className="px-4 py-6 text-center text-gray-400">All customers have zero outstanding balance.</td>
-                </tr>
+                <tr><td colSpan="7" className="px-5 py-8 text-center text-[#85877F]">No overdue customer accounts.</td></tr>
               ) : (
                 ageing.map(a => (
-                  <tr key={a.customerId} className="hover:bg-gray-50/70">
-                    <td className="px-4 py-2.5 font-semibold text-gray-900">{a.customerName}</td>
-                    <td className="px-4 py-2.5 text-right font-medium text-emerald-800">{formatINR(a.bucket0_30)}</td>
-                    <td className="px-4 py-2.5 text-right text-gray-600">{formatINR(a.bucket31_60)}</td>
-                    <td className="px-4 py-2.5 text-right text-amber-700">{formatINR(a.bucket61_90)}</td>
-                    <td className="px-4 py-2.5 text-right text-red-700 font-bold">{formatINR(a.bucketOver90)}</td>
-                    <td className="px-4 py-2.5 text-right font-bold text-gray-900 bg-gray-50/50">{formatINR(a.totalOutstandingPaisa)}</td>
+                  <tr key={a.id} className="hover:bg-[#FBFBF9] transition-colors">
+                    <td className="px-5 py-3 font-bold text-[#252824]">{a.name}</td>
+                    <td className="px-5 py-3 text-[#85877F]">{a.state}</td>
+                    <td className="px-5 py-3 text-right text-[#85877F]">{formatINR(a.bucket0_30)}</td>
+                    <td className="px-5 py-3 text-right text-[#85877F]">{formatINR(a.bucket31_60)}</td>
+                    <td className="px-5 py-3 text-right text-[#85877F]">{formatINR(a.bucket61_90)}</td>
+                    <td className="px-5 py-3 text-right text-[#8A3222] font-semibold">{formatINR(a.bucketOver90)}</td>
+                    <td className="px-5 py-3 text-right font-extrabold text-[#252824]">{formatINR(a.totalOutstanding)}</td>
                   </tr>
                 ))
               )}
@@ -1858,32 +2323,36 @@ function PaymentsView() {
         </div>
       </div>
 
-      {/* Payment History Table */}
-      <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-gray-200">
-          <h4 className="text-sm font-bold text-gray-900">Collections History</h4>
+      {/* Payment Receipts Table */}
+      <div className="bg-white rounded-2xl border border-[#E9E8E1] shadow-xs overflow-hidden">
+        <div className="p-4 border-b border-[#E9E8E1] bg-[#FAF9F5]">
+          <h3 className="text-xs font-bold text-[#252824] uppercase tracking-wider">Payment Collections Register</h3>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-gray-50 text-gray-600 font-semibold border-b">
+            <thead className="bg-[#FAF9F5] text-[#85877F] font-semibold text-[11px] uppercase tracking-wider border-b border-[#E9E8E1]">
               <tr>
-                <th className="px-4 py-3">Payment No</th>
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3">Customer</th>
-                <th className="px-4 py-3">Mode</th>
-                <th className="px-4 py-3">Reference / UTR</th>
-                <th className="px-4 py-3 text-right">Amount Received</th>
+                <th className="px-5 py-3.5">Payment No</th>
+                <th className="px-5 py-3.5">Date</th>
+                <th className="px-5 py-3.5">Customer</th>
+                <th className="px-5 py-3.5">Mode</th>
+                <th className="px-5 py-3.5">Reference No</th>
+                <th className="px-5 py-3.5 text-right">Amount Collected</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-[#E9E8E1]">
               {payments.map(p => (
-                <tr key={p.id} className="hover:bg-gray-50/70">
-                  <td className="px-4 py-3 font-bold text-teal-800">{p.payment_number}</td>
-                  <td className="px-4 py-3 text-gray-600">{p.payment_date}</td>
-                  <td className="px-4 py-3 font-semibold text-gray-900">{p.customer_name}</td>
-                  <td className="px-4 py-3 font-medium text-gray-700">{p.payment_mode}</td>
-                  <td className="px-4 py-3 font-mono text-gray-500">{p.reference_number || '-'}</td>
-                  <td className="px-4 py-3 text-right font-bold text-emerald-700">{formatINR(p.amount_paisa)}</td>
+                <tr key={p.id} className="hover:bg-[#FBFBF9] transition-colors">
+                  <td className="px-5 py-3.5 font-bold text-[#252824]">{p.payment_number}</td>
+                  <td className="px-5 py-3.5 text-[#85877F]">{p.payment_date}</td>
+                  <td className="px-5 py-3.5 font-bold text-[#252824]">{p.customer_name}</td>
+                  <td className="px-5 py-3.5">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EBF1E8] text-[#3D5338]">
+                      {p.payment_mode}
+                    </span>
+                  </td>
+                  <td className="px-5 py-3.5 font-mono text-[#85877F]">{p.reference_number || 'N/A'}</td>
+                  <td className="px-5 py-3.5 text-right font-extrabold text-[#3D5338]">{formatINR(p.amount_paisa)}</td>
                 </tr>
               ))}
             </tbody>
@@ -1892,78 +2361,83 @@ function PaymentsView() {
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 border border-gray-200">
-            <div className="flex items-center justify-between mb-4 border-b pb-3">
-              <h4 className="text-sm font-bold text-gray-900">Record Customer Payment</h4>
-              <button onClick={() => setShowModal(false)} className="text-gray-400 hover:text-gray-600 font-bold text-lg">×</button>
+        <div className="fixed inset-0 z-50 bg-[#252824]/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-[#E9E8E1]">
+            <div className="flex items-center justify-between pb-3.5 border-b border-[#E9E8E1] mb-4">
+              <h4 className="text-sm font-bold text-[#252824]">Record Customer Payment Collection</h4>
+              <button onClick={() => setShowModal(false)} className="text-[#85877F] hover:text-[#252824] text-lg font-bold">×</button>
             </div>
 
             <form onSubmit={handleRecordPayment} className="space-y-4 text-xs">
               <div>
-                <label className="block font-semibold text-gray-700 mb-1">Customer</label>
+                <label className="block font-semibold text-[#252824] mb-1.5">Customer Account</label>
                 <select
                   value={customerId}
                   onChange={e => setCustomerId(e.target.value)}
-                  className="w-full px-3 py-2 border rounded-lg bg-gray-50 text-xs border-gray-300 outline-none"
+                  className="w-full px-3.5 py-2.5 border rounded-xl bg-[#FAF9F5] text-xs border-[#E9E8E1] text-[#252824] focus:bg-white outline-none"
                 >
                   {customers.map(c => (
-                    <option key={c.id} value={c.id}>{c.name} (Outstanding: {formatINR(c.current_balance_paisa)})</option>
+                    <option key={c.id} value={c.id}>{c.name} (Balance: {formatINR(c.current_balance_paisa)})</option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label className="block font-semibold text-gray-700 mb-1">Payment Amount (₹)</label>
+                <label className="block font-semibold text-[#252824] mb-1.5">Collection Amount (₹ INR)</label>
                 <input
                   type="number"
                   step="0.01"
                   placeholder="e.g. 4000.00"
                   value={amountINR}
                   onChange={e => setAmountINR(e.target.value)}
-                  className="w-full px-3 py-2 border rounded-lg bg-white text-xs border-gray-300 outline-none font-bold text-sm"
+                  className="w-full px-3.5 py-2.5 border rounded-xl bg-[#FAF9F5] text-xs border-[#E9E8E1] text-[#252824] focus:bg-white outline-none"
                   required
                 />
               </div>
 
-              <div>
-                <label className="block font-semibold text-gray-700 mb-1">Payment Mode</label>
-                <select
-                  value={paymentMode}
-                  onChange={e => setPaymentMode(e.target.value)}
-                  className="w-full px-3 py-2 border rounded-lg bg-gray-50 text-xs border-gray-300 outline-none"
-                >
-                  <option value="NEFT_RTGS">NEFT / RTGS / Bank Transfer</option>
-                  <option value="UPI">UPI</option>
-                  <option value="CHEQUE">Cheque</option>
-                  <option value="CASH">Cash</option>
-                </select>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-[#252824] mb-1.5">Payment Mode</label>
+                  <select
+                    value={paymentMode}
+                    onChange={e => setPaymentMode(e.target.value)}
+                    className="w-full px-3.5 py-2.5 border rounded-xl bg-[#FAF9F5] text-xs border-[#E9E8E1] text-[#252824] focus:bg-white outline-none"
+                  >
+                    <option value="NEFT_RTGS">NEFT / RTGS</option>
+                    <option value="UPI">UPI</option>
+                    <option value="CHEQUE">Cheque</option>
+                    <option value="CASH">Cash</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-[#252824] mb-1.5">Transaction Ref / UTR</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. UTR-987654"
+                    value={refNo}
+                    onChange={e => setRefNo(e.target.value)}
+                    className="w-full px-3.5 py-2.5 border rounded-xl bg-[#FAF9F5] text-xs border-[#E9E8E1] text-[#252824] focus:bg-white outline-none"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="block font-semibold text-gray-700 mb-1">Transaction Ref / UTR No</label>
-                <input
-                  type="text"
-                  placeholder="e.g. UTR-SBIN-20261105-01"
-                  value={refNo}
-                  onChange={e => setRefNo(e.target.value)}
-                  className="w-full px-3 py-2 border rounded-lg bg-white text-xs border-gray-300 outline-none font-mono"
-                />
+              <div className="p-3 rounded-xl bg-[#FAF9F5] border border-[#E9E8E1] text-[11px] text-[#85877F]">
+                FIFO Allocation: Payments automatically settle the oldest unpaid tax invoices first, reducing outstanding customer balance.
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-2 border-t">
+              <div className="pt-2 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 border rounded-lg font-medium text-gray-600 hover:bg-gray-100"
+                  className="px-4 py-2.5 text-xs font-medium rounded-xl border border-[#E9E8E1] text-[#85877F] hover:bg-[#F4F2EC]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-teal-700 text-white font-bold rounded-lg hover:bg-teal-800"
+                  className="px-4 py-2.5 text-xs font-semibold rounded-xl bg-[#252824] text-white hover:bg-[#383C36] shadow-xs"
                 >
-                  Post Payment & Allocate
+                  Post Payment
                 </button>
               </div>
             </form>
@@ -1975,7 +2449,7 @@ function PaymentsView() {
 }
 
 // ==========================================
-// 10. REPORTS VIEW
+// 10. AUDITOR REPORTS & RETURNS VIEW
 // ==========================================
 function ReportsView() {
   const [reportType, setReportType] = useState('sales');
@@ -2005,34 +2479,33 @@ function ReportsView() {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h3 className="text-base font-bold text-gray-900">Auditor Reports & Returns</h3>
-          <p className="text-xs text-gray-500">GSTR-1 outward tax supplies, sales register and production variance reports</p>
+          <h2 className="text-xl font-extrabold text-[#252824] tracking-tight">Auditor Reports & Returns</h2>
+          <p className="text-xs text-[#85877F] mt-0.5">GSTR-1 outward tax supplies, sales registers, and production variance audit trail</p>
         </div>
-        <div className="flex items-center gap-2">
-          <a
-            href={`/api/reports/export-csv?reportType=${reportType === 'gst' ? 'sales' : reportType}`}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 shadow-sm"
-          >
-            <Download className="w-3.5 h-3.5" />
-            Export CSV
-          </a>
-        </div>
+        <a
+          href={`/api/reports/export-csv?reportType=${reportType === 'gst' ? 'sales' : reportType}`}
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#E9E8E1] bg-white text-[#252824] hover:bg-[#F4F2EC] text-xs font-semibold shadow-xs"
+        >
+          <Download className="w-3.5 h-3.5 text-[#73856C]" />
+          Export CSV Report
+        </a>
       </div>
 
-      <div className="flex border-b border-gray-200 text-xs font-semibold gap-6">
+      {/* Report Filter Tabs */}
+      <div className="flex items-center bg-white border border-[#E9E8E1] rounded-xl p-1 gap-1 max-w-fit">
         {[
           { id: 'sales', label: 'Sales Register' },
-          { id: 'gst', label: 'GST Summary (GSTR-1)' },
+          { id: 'gst', label: 'GSTR-1 Tax Summary' },
           { id: 'variance', label: 'Production Variance Log' }
         ].map(t => (
           <button
             key={t.id}
             onClick={() => setReportType(t.id)}
-            className={`pb-3 transition-colors ${
-              reportType === t.id ? 'border-b-2 border-teal-700 text-teal-800 font-bold' : 'text-gray-500 hover:text-gray-700'
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              reportType === t.id ? 'bg-[#252824] text-white shadow-xs' : 'text-[#85877F] hover:text-[#252824]'
             }`}
           >
             {t.label}
@@ -2041,33 +2514,33 @@ function ReportsView() {
       </div>
 
       {reportType === 'sales' && (
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-2xl border border-[#E9E8E1] shadow-xs overflow-hidden">
           <table className="w-full text-left text-xs">
-            <thead className="bg-gray-50 text-gray-600 font-semibold border-b">
+            <thead className="bg-[#FAF9F5] text-[#85877F] font-semibold text-[11px] uppercase tracking-wider border-b border-[#E9E8E1]">
               <tr>
-                <th className="px-4 py-3">Invoice No</th>
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3">Customer</th>
-                <th className="px-4 py-3">State</th>
-                <th className="px-4 py-3 text-right">Taxable Value</th>
-                <th className="px-4 py-3 text-right">CGST</th>
-                <th className="px-4 py-3 text-right">SGST</th>
-                <th className="px-4 py-3 text-right">IGST</th>
-                <th className="px-4 py-3 text-right">Invoice Total</th>
+                <th className="px-5 py-3.5">Invoice No</th>
+                <th className="px-5 py-3.5">Date</th>
+                <th className="px-5 py-3.5">Customer</th>
+                <th className="px-5 py-3.5">State</th>
+                <th className="px-5 py-3.5 text-right">Taxable</th>
+                <th className="px-5 py-3.5 text-right">CGST</th>
+                <th className="px-5 py-3.5 text-right">SGST</th>
+                <th className="px-5 py-3.5 text-right">IGST</th>
+                <th className="px-5 py-3.5 text-right">Invoice Total</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-[#E9E8E1]">
               {sales.map(s => (
-                <tr key={s.id}>
-                  <td className="px-4 py-3 font-bold text-teal-800">{s.invoice_number}</td>
-                  <td className="px-4 py-3 text-gray-600">{s.invoice_date}</td>
-                  <td className="px-4 py-3 font-semibold text-gray-900">{s.customer_name}</td>
-                  <td className="px-4 py-3 text-gray-600">{s.customer_state}</td>
-                  <td className="px-4 py-3 text-right font-medium">{formatINR(s.taxable_amount_paisa)}</td>
-                  <td className="px-4 py-3 text-right text-gray-600">{formatINR(s.cgst_amount_paisa)}</td>
-                  <td className="px-4 py-3 text-right text-gray-600">{formatINR(s.sgst_amount_paisa)}</td>
-                  <td className="px-4 py-3 text-right text-gray-600">{formatINR(s.igst_amount_paisa)}</td>
-                  <td className="px-4 py-3 text-right font-bold text-gray-900">{formatINR(s.total_amount_paisa)}</td>
+                <tr key={s.id} className="hover:bg-[#FBFBF9] transition-colors">
+                  <td className="px-5 py-3.5 font-bold text-[#252824]">{s.invoice_number}</td>
+                  <td className="px-5 py-3.5 text-[#85877F]">{s.invoice_date}</td>
+                  <td className="px-5 py-3.5 font-bold text-[#252824]">{s.customer_name}</td>
+                  <td className="px-5 py-3.5 text-[#85877F]">{s.customer_state}</td>
+                  <td className="px-5 py-3.5 text-right font-medium">{formatINR(s.taxable_amount_paisa)}</td>
+                  <td className="px-5 py-3.5 text-right text-[#85877F]">{formatINR(s.cgst_amount_paisa)}</td>
+                  <td className="px-5 py-3.5 text-right text-[#85877F]">{formatINR(s.sgst_amount_paisa)}</td>
+                  <td className="px-5 py-3.5 text-right text-[#85877F]">{formatINR(s.igst_amount_paisa)}</td>
+                  <td className="px-5 py-3.5 text-right font-extrabold text-[#252824]">{formatINR(s.total_amount_paisa)}</td>
                 </tr>
               ))}
             </tbody>
@@ -2076,59 +2549,65 @@ function ReportsView() {
       )}
 
       {reportType === 'gst' && gst && (
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-white p-5 rounded-lg border border-gray-200">
-              <h5 className="text-xs font-bold text-gray-500 uppercase">Intra-State Supplies (Tamil Nadu)</h5>
-              <div className="mt-2 text-xl font-bold text-gray-900">{formatINR(gst.intraState.taxable)}</div>
-              <div className="mt-1 text-xs text-teal-800">CGST: {formatINR(gst.intraState.cgst)} | SGST: {formatINR(gst.intraState.sgst)}</div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="bg-white p-6 rounded-2xl border border-[#E9E8E1] shadow-xs">
+            <h5 className="text-xs font-bold text-[#85877F] uppercase tracking-wider">Intra-State Supplies (Tamil Nadu)</h5>
+            <div className="mt-3 text-2xl font-extrabold text-[#252824]">{formatINR(gst.intraState.taxable)}</div>
+            <div className="mt-1.5 text-xs text-[#73856C] font-semibold">
+              CGST: {formatINR(gst.intraState.cgst)} &bull; SGST: {formatINR(gst.intraState.sgst)}
             </div>
-            <div className="bg-white p-5 rounded-lg border border-gray-200">
-              <h5 className="text-xs font-bold text-gray-500 uppercase">Inter-State Supplies (IGST)</h5>
-              <div className="mt-2 text-xl font-bold text-gray-900">{formatINR(gst.interState.taxable)}</div>
-              <div className="mt-1 text-xs text-teal-800">IGST (5%): {formatINR(gst.interState.igst)}</div>
+          </div>
+
+          <div className="bg-white p-6 rounded-2xl border border-[#E9E8E1] shadow-xs">
+            <h5 className="text-xs font-bold text-[#85877F] uppercase tracking-wider">Inter-State Supplies (Karnataka IGST)</h5>
+            <div className="mt-3 text-2xl font-extrabold text-[#252824]">{formatINR(gst.interState.taxable)}</div>
+            <div className="mt-1.5 text-xs text-[#73856C] font-semibold">
+              IGST (5%): {formatINR(gst.interState.igst)}
             </div>
-            <div className="bg-teal-50 p-5 rounded-lg border border-teal-200">
-              <h5 className="text-xs font-bold text-teal-900 uppercase">Total Outward Turnover</h5>
-              <div className="mt-2 text-xl font-bold text-teal-900">{formatINR(gst.grandTotal.total)}</div>
-              <div className="mt-1 text-xs text-teal-800 font-semibold">Total Tax: {formatINR(gst.grandTotal.tax)}</div>
+          </div>
+
+          <div className="bg-[#FAF9F5] p-6 rounded-2xl border border-[#E9E8E1] shadow-xs">
+            <h5 className="text-xs font-bold text-[#252824] uppercase tracking-wider">Total Outward Turnover</h5>
+            <div className="mt-3 text-2xl font-extrabold text-[#252824]">{formatINR(gst.grandTotal.total)}</div>
+            <div className="mt-1.5 text-xs text-[#3D5338] font-bold">
+              Total Tax Liability: {formatINR(gst.grandTotal.tax)}
             </div>
           </div>
         </div>
       )}
 
       {reportType === 'variance' && (
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-2xl border border-[#E9E8E1] shadow-xs overflow-hidden">
           <table className="w-full text-left text-xs">
-            <thead className="bg-gray-50 text-gray-600 font-semibold border-b">
+            <thead className="bg-[#FAF9F5] text-[#85877F] font-semibold text-[11px] uppercase tracking-wider border-b border-[#E9E8E1]">
               <tr>
-                <th className="px-4 py-3">Run No</th>
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3">Product</th>
-                <th className="px-4 py-3 text-right">Expected</th>
-                <th className="px-4 py-3 text-right">Actual Good</th>
-                <th className="px-4 py-3 text-center">Yield Variance</th>
-                <th className="px-4 py-3">Ingredient Variances</th>
+                <th className="px-5 py-3.5">Run No</th>
+                <th className="px-5 py-3.5">Date</th>
+                <th className="px-5 py-3.5">Product</th>
+                <th className="px-5 py-3.5 text-right">Expected</th>
+                <th className="px-5 py-3.5 text-right">Actual Good</th>
+                <th className="px-5 py-3.5 text-center">Yield Variance</th>
+                <th className="px-5 py-3.5">Flagged Ingredients</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-[#E9E8E1]">
               {variance.map(v => (
-                <tr key={v.id}>
-                  <td className="px-4 py-3 font-bold text-teal-800">{v.run_number}</td>
-                  <td className="px-4 py-3 text-gray-600">{v.run_date}</td>
-                  <td className="px-4 py-3 font-semibold text-gray-900">{v.product_name}</td>
-                  <td className="px-4 py-3 text-right">{v.expected_output_packets} pkts</td>
-                  <td className="px-4 py-3 text-right font-bold">{v.actual_good_packets} pkts</td>
-                  <td className="px-4 py-3 text-center">
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                      v.yield_variance_flagged ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'
+                <tr key={v.id} className="hover:bg-[#FBFBF9] transition-colors">
+                  <td className="px-5 py-3.5 font-bold text-[#252824]">{v.run_number}</td>
+                  <td className="px-5 py-3.5 text-[#85877F]">{v.run_date}</td>
+                  <td className="px-5 py-3.5 font-bold text-[#252824]">{v.product_name}</td>
+                  <td className="px-5 py-3.5 text-right text-[#85877F]">{v.expected_output_packets} pkts</td>
+                  <td className="px-5 py-3.5 text-right font-extrabold text-[#252824]">{v.actual_good_packets} pkts</td>
+                  <td className="px-5 py-3.5 text-center">
+                    <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                      v.yield_variance_flagged ? 'bg-[#FAF2DF] text-[#785918] border border-[#EADBB8]' : 'bg-[#EBF1E8] text-[#3D5338]'
                     }`}>
                       {v.yield_variance_pct}%
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-gray-700">
+                  <td className="px-5 py-3.5">
                     {v.items?.filter(it => it.variance_flagged).map(it => (
-                      <span key={it.id} className="inline-block mr-2 px-1.5 py-0.5 rounded text-[10px] bg-red-50 text-red-700 font-bold border border-red-200">
+                      <span key={it.id} className="inline-block mr-2 px-2 py-0.5 rounded-full text-[10px] bg-[#FDF0ED] text-[#8A3222] font-bold border border-[#F5CEC5]">
                         {it.item_name}: {it.variance_pct > 0 ? `+${it.variance_pct}` : it.variance_pct}%
                       </span>
                     ))}
@@ -2162,40 +2641,42 @@ function MastersView() {
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-base font-bold text-gray-900">Customers & Suppliers Directory</h3>
-        <p className="text-xs text-gray-500">Retailers, distributors and raw material vendors master records</p>
+        <h2 className="text-xl font-extrabold text-[#252824] tracking-tight">Master Directory</h2>
+        <p className="text-xs text-[#85877F] mt-0.5">Retailers, distributors, raw material vendors, and statutory GSTIN profiles</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
-          <h4 className="text-sm font-bold text-gray-900 mb-3">Customers (Retailers & Distributors)</h4>
-          <div className="divide-y divide-gray-100 text-xs">
+        <div className="bg-white rounded-2xl border border-[#E9E8E1] shadow-xs p-6">
+          <h4 className="text-sm font-bold text-[#252824] mb-3">Customers (Retailers & Distributors)</h4>
+          <div className="divide-y divide-[#E9E8E1] text-xs">
             {customers.map(c => (
-              <div key={c.id} className="py-3 flex items-center justify-between">
+              <div key={c.id} className="py-3.5 flex items-center justify-between">
                 <div>
-                  <p className="font-bold text-gray-900">{c.name}</p>
-                  <p className="text-gray-500 text-[11px]">{c.address}, {c.state} ({c.state_code}) &bull; GSTIN: {c.gstin}</p>
+                  <p className="font-bold text-[#252824]">{c.name}</p>
+                  <p className="text-[#85877F] text-[11px]">{c.address}, {c.state} ({c.state_code}) &bull; GSTIN: {c.gstin}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-[10px] uppercase font-semibold text-gray-400">Balance Due</p>
-                  <p className="font-bold text-amber-800">{formatINR(c.current_balance_paisa)}</p>
+                  <p className="text-[10px] uppercase font-bold text-[#85877F]">Outstanding Dues</p>
+                  <p className="font-extrabold text-[#8A3222]">{formatINR(c.current_balance_paisa)}</p>
                 </div>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
-          <h4 className="text-sm font-bold text-gray-900 mb-3">Suppliers & Millers</h4>
-          <div className="divide-y divide-gray-100 text-xs">
+        <div className="bg-white rounded-2xl border border-[#E9E8E1] shadow-xs p-6">
+          <h4 className="text-sm font-bold text-[#252824] mb-3">Suppliers & Millers</h4>
+          <div className="divide-y divide-[#E9E8E1] text-xs">
             {suppliers.map(s => (
-              <div key={s.id} className="py-3 flex items-center justify-between">
+              <div key={s.id} className="py-3.5 flex items-center justify-between">
                 <div>
-                  <p className="font-bold text-gray-900">{s.name}</p>
-                  <p className="text-gray-500 text-[11px]">{s.address}, {s.state} &bull; GSTIN: {s.gstin}</p>
+                  <p className="font-bold text-[#252824]">{s.name}</p>
+                  <p className="text-[#85877F] text-[11px]">{s.address}, {s.state} &bull; GSTIN: {s.gstin}</p>
                 </div>
                 <div className="text-right">
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-50 text-teal-800">{s.code}</span>
+                  <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#EBF1E8] text-[#3D5338] border border-[#D5E1D1]">
+                    {s.code}
+                  </span>
                 </div>
               </div>
             ))}
@@ -2217,7 +2698,6 @@ function BenchmarkView() {
     setRunning(true);
     try {
       await api.resetBenchmark();
-      // Fetch fresh inventory & metrics to verify
       const summary = await api.getInventorySummary();
       const orders = await api.getOrders();
       const invoices = await api.getInvoices();
@@ -2247,28 +2727,33 @@ function BenchmarkView() {
   }
 
   return (
-    <div className="max-w-3xl space-y-6">
-      <div className="p-6 bg-white rounded-lg border border-gray-200 shadow-sm">
-        <div className="flex items-start justify-between">
+    <div className="max-w-4xl space-y-6">
+      <div className="p-6 bg-white rounded-2xl border border-[#E9E8E1] shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h3 className="text-base font-bold text-gray-900">Mandatory Section 5 Benchmark Verification</h3>
-            <p className="text-xs text-gray-600 mt-1 max-w-xl">
-              This interactive test runner resets the database to the Section 5 baseline and executes all 11 steps automatically, testing exact ledger arithmetic, variance flags, and GST math.
+            <div className="flex items-center gap-2 mb-1">
+              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#EBF1E8] text-[#3D5338] uppercase">
+                NIT Tiruchirappalli Winter 2026 Evaluation
+              </span>
+            </div>
+            <h3 className="text-lg font-extrabold text-[#252824]">Mandatory Section 5 Benchmark Verification</h3>
+            <p className="text-xs text-[#85877F] mt-1 max-w-xl">
+              Resets database sequences deterministically and executes all 11 evaluation lifecycle transactions across purchases, production batches, orders, dispatches, and collections.
             </p>
           </div>
           <button
             onClick={handleResetAndRun}
             disabled={running}
-            className="px-4 py-2 bg-teal-700 text-white font-bold text-xs rounded-lg hover:bg-teal-800 shadow-sm flex items-center gap-1.5 disabled:opacity-50"
+            className="px-4 py-2.5 bg-[#252824] text-white font-semibold text-xs rounded-xl hover:bg-[#383C36] shadow-xs flex items-center gap-2 disabled:opacity-50"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            {running ? 'Executing...' : 'Reset & Run Benchmark'}
+            <RotateCcw className={`w-3.5 h-3.5 ${running ? 'animate-spin' : ''}`} />
+            {running ? 'Executing Transactions...' : 'Reset & Execute Benchmark'}
           </button>
         </div>
 
         {/* Verification Checklist */}
-        <div className="mt-6 border-t pt-5">
-          <h4 className="text-xs font-bold uppercase text-gray-500 tracking-wider mb-3">Expected Results Specification Check</h4>
+        <div className="mt-6 border-t border-[#E9E8E1] pt-5">
+          <h4 className="text-xs font-bold uppercase text-[#85877F] tracking-wider mb-3">Specification Validation Checklist</h4>
           <div className="space-y-2 text-xs">
             {[
               { item: 'Flour closing balance', expected: '120 kg (100 + 60 - 40)' },
@@ -2284,10 +2769,10 @@ function BenchmarkView() {
               { item: 'Distributor B Order shortage', expected: '32 packets shortage flagged' },
               { item: 'Production Cost per Packet', expected: '₹31.14 (Weighted-average valuation + Overheads)' }
             ].map((check, idx) => (
-              <div key={idx} className="flex items-center justify-between p-2.5 rounded bg-gray-50 border border-gray-100">
-                <span className="font-semibold text-gray-900">{check.item}</span>
-                <span className="font-mono text-teal-800 font-bold flex items-center gap-1.5">
-                  <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />
+              <div key={idx} className="flex items-center justify-between p-3 rounded-xl bg-[#FAF9F5] border border-[#E9E8E1]">
+                <span className="font-bold text-[#252824]">{check.item}</span>
+                <span className="font-mono text-[#3D5338] font-bold flex items-center gap-1.5">
+                  <CheckCircle className="w-3.5 h-3.5 text-[#73856C]" />
                   {check.expected}
                 </span>
               </div>

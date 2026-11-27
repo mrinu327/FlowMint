@@ -1,25 +1,47 @@
 @import "tailwindcss";
 
+:root {
+  --fm-primary: #252824;
+  --fm-bg: #F4F2EC;
+  --fm-surface: #FFFFFF;
+  --fm-sage: #73856C;
+  --fm-olive: #A5AE83;
+  --fm-text: #252824;
+  --fm-muted: #85877F;
+  --fm-border: #E9E8E1;
+}
+
 body {
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-  color: #111827;
-  background-color: #f9fafb;
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: #252824;
+  background-color: #F4F2EC;
+}
+
+/* Subtle enterprise manufacturing pattern overlay */
+.flowmint-workspace-bg {
+  background-color: #F4F2EC;
+  background-image: 
+    radial-gradient(rgba(115, 133, 108, 0.08) 1px, transparent 1px),
+    linear-gradient(to right, rgba(233, 232, 225, 0.3) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(233, 232, 225, 0.3) 1px, transparent 1px);
+  background-size: 24px 24px, 48px 48px, 48px 48px;
+  background-position: 0 0, 0 0, 0 0;
 }
 
 /* Custom scrollbars for data tables */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: #F4F2EC;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 3px;
+  background: #D8D6CE;
+  border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #B5B3AA;
 }
 
 /* =========================================================
