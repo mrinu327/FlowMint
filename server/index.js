@@ -4,7 +4,8 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { apiRouter } from './api.js';
-import { initSchema, closeDb } from './db.js';
+import { initSchema, closeDb, db } from './db.js';
+import { seedDatabase } from './seed.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -23,6 +24,17 @@ app.use(express.json());
 
 // Initialize SQLite Schema
 initSchema();
+
+// Auto-seed initial benchmark master data ONLY if the database is brand new (0 users)
+try {
+  const userCount = db.prepare('SELECT COUNT(*) as count FROM users').get().count;
+  if (userCount === 0) {
+    console.log('[BOOTSTRAP] Empty database detected. Seeding baseline benchmark master data & initial accounts...');
+    seedDatabase();
+  }
+} catch (err) {
+  console.warn('[BOOTSTRAP] Error verifying database seed state:', err.message);
+}
 
 // Mount API Router
 app.use('/api', apiRouter);

@@ -24,17 +24,49 @@ function formatINR(paisa) {
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState(getStoredUser());
+  const [authLoading, setAuthLoading] = useState(true);
+  const [loginUsername, setLoginUsername] = useState('admin');
+  const [loginPassword, setLoginPassword] = useState('password123');
+  const [loginSubmitting, setLoginSubmitting] = useState(false);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showIntro, setShowIntro] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
-  // Auto-login default user if none
+  // Auto-verify stored session or auto-login default user
   useEffect(() => {
-    if (!currentUser) {
-      handleRoleSwitch('admin');
+    async function initSession() {
+      const stored = getStoredUser();
+      const token = getStoredToken();
+      if (stored && token) {
+        try {
+          const me = await api.getMe();
+          if (me && me.id) {
+            setCurrentUser(me);
+            setStoredUser(me);
+            setAuthLoading(false);
+            return;
+          }
+        } catch (err) {
+          console.warn('Stored session verification failed, attempting auto-login:', err);
+        }
+      }
+      try {
+        const data = await api.login('admin', 'password123');
+        if (data?.user) {
+          setCurrentUser(data.user);
+        }
+      } catch (err) {
+        console.warn('Auto-login failed, falling back to login view:', err);
+        setCurrentUser(null);
+        setStoredUser(null);
+        setStoredToken('');
+      } finally {
+        setAuthLoading(false);
+      }
     }
+    initSession();
   }, []);
 
   async function handleRoleSwitch(username) {
@@ -49,10 +81,28 @@ export default function App() {
     }
   }
 
+  async function handleManualLogin(e) {
+    if (e) e.preventDefault();
+    setLoginSubmitting(true);
+    setErrorMsg('');
+    try {
+      const data = await api.login(loginUsername, loginPassword);
+      setCurrentUser(data.user);
+      setSuccessMsg(`Welcome, ${data.user.fullName}!`);
+      setTimeout(() => setSuccessMsg(''), 3000);
+    } catch (err) {
+      setErrorMsg(err.message || 'Login failed. Please check your credentials.');
+    } finally {
+      setLoginSubmitting(false);
+    }
+  }
+
   function handleLogout() {
     setStoredToken('');
     setStoredUser(null);
-    handleRoleSwitch('admin');
+    setCurrentUser(null);
+    setSuccessMsg('Logged out successfully');
+    setTimeout(() => setSuccessMsg(''), 3000);
   }
 
   const navItems = [
@@ -70,7 +120,98 @@ export default function App() {
     { id: 'benchmark', label: 'Section 5 Benchmark', short: 'Benchmark', icon: PlayCircle, roles: ['admin', 'owner', 'accountant', 'production', 'salesman'], desc: 'Mandatory end-to-end evaluation scenario test' }
   ];
 
-  const allowedNav = navItems.filter(item => !currentUser || item.roles.includes(currentUser.role));
+  if (!currentUser && !authLoading) {
+    return (
+      <div className="min-h-screen bg-[#F4F2EC] flex flex-col items-center justify-center p-4 relative antialiased">
+        {showIntro && <IntroScreen onComplete={() => setShowIntro(false)} />}
+        
+        <div className="w-full max-w-md bg-white rounded-3xl border border-[#E9E8E1] shadow-xl p-8">
+          <div className="text-center mb-6">
+            <div className="w-12 h-12 rounded-2xl bg-[#252824] text-white flex items-center justify-center mx-auto mb-3 shadow-xs">
+              <svg viewBox="0 0 40 40" fill="none" className="w-7 h-7">
+                <rect width="40" height="40" rx="10" fill="#252824" />
+                <path d="M20 7C27.1797 7 33 12.8203 33 20C33 27.1797 27.1797 33 20 33C12.8203 33 7 27.1797 7 20" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" />
+                <path d="M14 26C14 18.5 26 21.5 26 14" stroke="#A5AE83" strokeWidth="2.5" strokeLinecap="round" />
+                <circle cx="20" cy="20" r="2.5" fill="#73856C" />
+              </svg>
+            </div>
+            <h2 className="text-lg font-bold text-[#252824] tracking-wide">FLOWMINT</h2>
+            <p className="text-xs text-[#85877F] mt-1 font-medium">Order-to-Audit Factory Management Portal</p>
+          </div>
+
+          {errorMsg && (
+            <div className="mb-4 p-3 rounded-xl bg-[#FDF0ED] border border-[#F5CEC5] text-[#8A3222] text-xs font-medium flex items-center justify-between">
+              <span>{errorMsg}</span>
+              <button onClick={() => setErrorMsg('')} className="font-bold ml-2">×</button>
+            </div>
+          )}
+
+          <div className="mb-6">
+            <label className="block text-[11px] font-bold text-[#85877F] uppercase tracking-wider mb-2">
+              Select Role (1-Click Demo Sign In)
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { id: 'admin', label: 'Administrator', sub: 'Full System Control' },
+                { id: 'salesman_a', label: 'Field Sales A', sub: 'Book & Track Orders' },
+                { id: 'supervisor', label: 'Supervisor', sub: 'Production & Recipes' },
+                { id: 'auditor', label: 'Statutory Auditor', sub: 'Audit Logs & GSTR-1' },
+                { id: 'owner', label: 'Managing Director', sub: 'Executive Overview' }
+              ].map(r => (
+                <button
+                  key={r.id}
+                  onClick={() => handleRoleSwitch(r.id)}
+                  className={`p-2.5 rounded-xl border text-left transition-all ${
+                    r.id === 'owner' ? 'col-span-2' : ''
+                  } border-[#E9E8E1] hover:border-[#252824] hover:bg-[#FAF9F5]`}
+                >
+                  <div className="text-xs font-bold text-[#252824]">{r.label}</div>
+                  <div className="text-[10px] text-[#85877F]">{r.sub}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="relative my-4 flex items-center justify-center">
+            <span className="h-px bg-[#E9E8E1] w-full absolute"></span>
+            <span className="bg-white px-3 text-[11px] text-[#85877F] font-medium relative uppercase">Or enter credentials</span>
+          </div>
+
+          <form onSubmit={handleManualLogin} className="space-y-3">
+            <div>
+              <label className="block text-xs font-bold text-[#252824] mb-1">Username</label>
+              <input
+                type="text"
+                value={loginUsername}
+                onChange={e => setLoginUsername(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-[#E9E8E1] text-xs focus:outline-none focus:border-[#252824]"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-[#252824] mb-1">Password</label>
+              <input
+                type="password"
+                value={loginPassword}
+                onChange={e => setLoginPassword(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-[#E9E8E1] text-xs focus:outline-none focus:border-[#252824]"
+                required
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={loginSubmitting}
+              className="w-full py-2.5 bg-[#252824] text-white text-xs font-bold rounded-xl hover:bg-[#383C36] transition-all disabled:opacity-50 mt-2 shadow-xs"
+            >
+              {loginSubmitting ? 'Authenticating...' : 'Sign In to Factory Portal'}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  const allowedNav = navItems.filter(item => !currentUser || (currentUser.role && item.roles.includes(currentUser.role)));
   const activeNav = navItems.find(n => n.id === activeTab) || navItems[0];
 
   return (
@@ -275,29 +416,50 @@ export default function App() {
 function DashboardView({ setActiveTab, currentUser }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [dashboardError, setDashboardError] = useState(null);
   const [activeActivityTab, setActiveActivityTab] = useState('orders');
 
   useEffect(() => {
-    loadDashboard();
-  }, []);
+    if (currentUser && getStoredToken()) {
+      loadDashboard();
+    }
+  }, [currentUser]);
 
   async function loadDashboard() {
     setLoading(true);
+    setDashboardError(null);
     try {
       const res = await api.getDashboard();
       setData(res);
     } catch (err) {
-      console.error(err);
+      console.error('Failed to load dashboard:', err);
+      setDashboardError(err.message || 'Failed to synchronize factory operations');
     } finally {
       setLoading(false);
     }
   }
 
-  if (loading || !data) {
+  if (loading) {
     return (
       <div className="p-16 flex flex-col items-center justify-center space-y-3">
         <div className="w-8 h-8 border-2 border-[#252824] border-t-transparent rounded-full animate-spin"></div>
         <p className="text-xs text-[#85877F] font-medium tracking-wide">Synchronizing factory operations & stock ledger...</p>
+      </div>
+    );
+  }
+
+  if (dashboardError || !data) {
+    return (
+      <div className="p-12 max-w-md mx-auto my-12 bg-white rounded-3xl border border-[#E9E8E1] shadow-xs text-center">
+        <AlertCircle className="w-10 h-10 text-[#8A3222] mx-auto mb-3" />
+        <h3 className="text-sm font-bold text-[#252824]">Unable to Load Dashboard</h3>
+        <p className="text-xs text-[#85877F] mt-1 mb-5">{dashboardError || 'No operational data returned from server.'}</p>
+        <button
+          onClick={loadDashboard}
+          className="px-5 py-2.5 bg-[#252824] text-white text-xs font-bold rounded-xl hover:bg-[#383C36] transition-all shadow-xs"
+        >
+          Retry Connection
+        </button>
       </div>
     );
   }
@@ -346,7 +508,7 @@ function DashboardView({ setActiveTab, currentUser }) {
               <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-[#EADBB8] text-[#785918]">STRICT &gt; 3%</span>
             </div>
             <p className="text-xs text-[#5C4312] mt-0.5">
-              Production run <span className="font-bold">{data.varianceAlerts[0].run_number}</span> recorded a <span className="font-bold text-[#8A3222]">{data.varianceAlerts[0].yield_variance_pct}%</span> yield variance on {data.varianceAlerts[0].product_name}.
+              Production run <span className="font-bold">{data.varianceAlerts[0]?.run_number}</span> recorded a <span className="font-bold text-[#8A3222]">{data.varianceAlerts[0]?.yield_variance_pct}%</span> yield variance on {data.varianceAlerts[0]?.product_name}.
             </p>
           </div>
           <button
@@ -735,8 +897,8 @@ function PurchasesView({ currentUser }) {
       setSuppliers(supRes);
       const raw = itemRes.filter(i => i.category !== 'FINISHED_GOOD');
       setRawItems(raw);
-      if (supRes.length > 0) setSupplierId(supRes[0].id);
-      if (raw.length > 0) setItemId(raw[0].id);
+      if (Array.isArray(supRes) && supRes[0]?.id) setSupplierId(supRes[0].id);
+      if (Array.isArray(raw) && raw[0]?.id) setItemId(raw[0].id);
     } catch (err) {
       console.error(err);
     }
@@ -1217,7 +1379,7 @@ function ProductionView({ currentUser }) {
       ]);
       setRuns(runRes);
       setBoms(bomRes);
-      if (bomRes.length > 0) setSelectedBomId(bomRes[0].id);
+      if (Array.isArray(bomRes) && bomRes[0]?.id) setSelectedBomId(bomRes[0].id);
     } catch (err) {
       console.error(err);
     }
@@ -1594,8 +1756,8 @@ function OrdersView({ currentUser }) {
       setOrders(ordRes);
       setCustomers(custRes);
       setProducts(prodRes);
-      if (custRes.length > 0) setSelectedCustomerId(custRes[0].id);
-      if (prodRes.length > 0) setSelectedProductId(prodRes[0].id);
+      if (Array.isArray(custRes) && custRes[0]?.id) setSelectedCustomerId(custRes[0].id);
+      if (Array.isArray(prodRes) && prodRes[0]?.id) setSelectedProductId(prodRes[0].id);
     } catch (err) {
       console.error(err);
     }
@@ -1884,7 +2046,7 @@ function InvoicesView({ currentUser }) {
       setInvoices(invRes);
       const appOrders = ordRes.filter(o => o.status === 'APPROVED');
       setApprovedOrders(appOrders);
-      if (appOrders.length > 0) setSelectedOrderId(appOrders[0].id);
+      if (Array.isArray(appOrders) && appOrders[0]?.id) setSelectedOrderId(appOrders[0].id);
     } catch (err) {
       console.error(err);
     }
@@ -2235,7 +2397,7 @@ function PaymentsView() {
       setPayments(payRes);
       setCustomers(custRes);
       setAgeing(ageRes);
-      if (custRes.length > 0) setCustomerId(custRes[0].id);
+      if (Array.isArray(custRes) && custRes[0]?.id) setCustomerId(custRes[0].id);
     } catch (err) {
       console.error(err);
     }

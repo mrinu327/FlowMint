@@ -74,7 +74,13 @@ apiRouter.post('/auth/login', (req, res) => {
 apiRouter.get('/auth/me', authMiddleware, (req, res) => {
   const user = db.prepare('SELECT id, username, full_name, role, phone FROM users WHERE id = ?').get(req.user.id);
   if (!user) return res.status(404).json({ error: 'User not found' });
-  res.json(user);
+  res.json({
+    id: user.id,
+    username: user.username,
+    fullName: user.full_name,
+    role: user.role,
+    phone: user.phone
+  });
 });
 
 // ==========================================

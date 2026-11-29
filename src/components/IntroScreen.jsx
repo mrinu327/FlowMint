@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, startTransition } from 'react';
 
 /**
  * Premium 4-Second Enterprise Branded Intro Screen for FlowMint
@@ -12,10 +12,16 @@ import React, { useState, useEffect } from 'react';
  */
 export default function IntroScreen({ onComplete }) {
   const [fadingOut, setFadingOut] = useState(false);
+  const onCompleteRef = useRef(onComplete);
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   useEffect(() => {
     // Check if user prefers reduced motion
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const prefersReducedMotion = typeof window !== 'undefined' && 
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const fadeOutDelay = prefersReducedMotion ? 1200 : 3500;
     const completeDelay = prefersReducedMotion ? 1500 : 4000;
 
@@ -24,14 +30,19 @@ export default function IntroScreen({ onComplete }) {
     }, fadeOutDelay);
 
     const finishTimer = setTimeout(() => {
-      if (onComplete) onComplete();
+      // Use startTransition to prevent React 19 hydration interruption (#421)
+      startTransition(() => {
+        if (onCompleteRef.current) {
+          onCompleteRef.current();
+        }
+      });
     }, completeDelay);
 
     return () => {
       clearTimeout(fadeTimer);
       clearTimeout(finishTimer);
     };
-  }, [onComplete]);
+  }, []); // Run strictly once on mount so parent re-renders don't cancel/restart timers
 
   return (
     <div

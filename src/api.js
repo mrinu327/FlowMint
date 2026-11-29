@@ -1,21 +1,28 @@
 const API_BASE = '/api';
 
 export function getStoredToken() {
-  return localStorage.getItem('erp_token');
+  const t = localStorage.getItem('erp_token');
+  return (t && t !== 'undefined' && t !== 'null') ? t : null;
 }
 
 export function setStoredToken(token) {
-  if (token) localStorage.setItem('erp_token', token);
+  if (token && token !== 'undefined' && token !== 'null') localStorage.setItem('erp_token', token);
   else localStorage.removeItem('erp_token');
 }
 
 export function getStoredUser() {
-  const u = localStorage.getItem('erp_user');
-  return u ? JSON.parse(u) : null;
+  try {
+    const u = localStorage.getItem('erp_user');
+    if (!u || u === 'undefined' || u === 'null') return null;
+    const parsed = JSON.parse(u);
+    return (parsed && typeof parsed === 'object' && parsed.id) ? parsed : null;
+  } catch (e) {
+    return null;
+  }
 }
 
 export function setStoredUser(user) {
-  if (user) localStorage.setItem('erp_user', JSON.stringify(user));
+  if (user && typeof user === 'object' && user.id) localStorage.setItem('erp_user', JSON.stringify(user));
   else localStorage.removeItem('erp_user');
 }
 
@@ -135,5 +142,5 @@ export const api = {
   getAuditLogs: () => fetchWithAuth('/audit-logs'),
 
   // Benchmark
-  resetBenchmark: () => fetch(`${API_BASE}/benchmark/reset`, { method: 'POST' }).then(r => r.json())
+  resetBenchmark: () => fetchWithAuth('/benchmark/reset', { method: 'POST' })
 };
