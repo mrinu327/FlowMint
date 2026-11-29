@@ -29,10 +29,14 @@ export const apiRouter = Router();
 apiRouter.get('/health', (req, res) => {
   try {
     const row = db.prepare('SELECT 1 as healthy').get();
+    const userCount = db.prepare('SELECT COUNT(*) as count FROM users').get().count;
+    const users = db.prepare('SELECT username, role FROM users').all();
     res.json({
       status: 'ok',
       uptime: Math.floor(process.uptime()),
       database: row && row.healthy === 1 ? 'connected' : 'degraded',
+      userCount,
+      users,
       timestamp: new Date().toISOString()
     });
   } catch (err) {

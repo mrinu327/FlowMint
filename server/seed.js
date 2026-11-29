@@ -253,6 +253,6 @@ export function seedDatabase() {
   console.log('[SEED] Initial database seed completed successfully.');
 }
 
-if (process.argv[1].endsWith('seed.js')) {
+if (process.argv && process.argv[1] && process.argv[1].endsWith('seed.js')) {
   seedDatabase();
 }
